@@ -32,6 +32,17 @@ private fun logErrors() = runCatching {
     }
 }
 
+/**
+ * macOS puts a new menu bar icon on the far left, right beside the camera notch, and when the menu bar is full it hides
+ * the leftmost icon first: OnTask's vanished on 2026-12-03. Unless a place is saved (also by ⌘-dragging the icon),
+ * start it 380 points from the right edge, just left of the system icons. Must run before the icon is created.
+ */
+private fun keepIconRight() = runCatching {
+    val key = "NSStatusItem Preferred Position Item-0"
+    val read = ProcessBuilder("defaults", "read", "dev.ontask.app", key).redirectErrorStream(true).start()
+    if (read.waitFor() != 0) ProcessBuilder("defaults", "write", "dev.ontask.app", key, "-float", "380").start().waitFor()
+}
+
 fun main() {
     logErrors()
     // Black-and-alpha tray icon is drawn as a template image, so it adapts to light and dark menu bars.
@@ -39,6 +50,7 @@ fun main() {
     System.setProperty("apple.awt.application.name", "OnTask")
     // Menu bar only, like the packaged app's LSUIElement: no Dock icon, also under `./gradlew run`.
     System.setProperty("apple.awt.UIElement", "true")
+    keepIconRight()
     val app = App()
     val login = dev.ontask.block.LoginItem()
     val packaged = login.appExecutable() != null

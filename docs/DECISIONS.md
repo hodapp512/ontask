@@ -847,3 +847,12 @@ when it comes to the front.*
 - **Why:** "Start my day" needed at least one task, so after "Take the day off" on the Good morning page there was
   no way forward.
 - **On a day off the button works with no tasks and reads "Done"** (with tasks it's still "Start my day").
+
+## 2026-12-03 · OnTask's menu bar icon starts away from the notch
+
+- **Why:** the icon vanished while OnTask ran fine. On the laptop screen the menu bar right of the notch was full, and
+  macOS hides the leftmost icon first; a new icon (Java's included) always starts leftmost, so OnTask's went first.
+  Recreating it wouldn't help: it comes back leftmost.
+- **At startup, unless a place is saved, OnTask saves its icon at 380 points from the right edge** (just left of the
+  system icons) before creating it. ⌘-dragging the icon elsewhere is kept. When the bar is full, another app's icon
+  (the leftmost) is hidden instead.
