@@ -24,7 +24,7 @@ This file describes how OnTask works now. **Why** each choice was made, and what
   the work form (purpose and length) or the not-for-work unblock with its wait:
   - **For work:** purpose (e.g. "Acme customer: onboarding videos"), 15 min / 30 min / 1 h / 2 h / 3 h, no delay,
     partner always told.
-  - **Not for work:** delay that grows per day (10 s, 30 s, 2 min, then 5 min; resets at 4 AM), 5 / 10 / 15 min,
+  - **Not for work:** delay that grows per day (10 s, 30 s, 1 min, then 2 min; resets at 4 AM), 5 / 10 / 15 min,
     corner nudge at start and end (OK / I'm struggling → intervention), partner told every time.
   - The delay screen shows today's unblock count, today's plan, and the user's message (or a random alternative).
 - **A browser tab on a blocked site goes to OnTask's "blocked" page** (checked every tick, front tab, Chrome-family

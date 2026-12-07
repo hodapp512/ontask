@@ -198,7 +198,7 @@ flowchart TD
     WH -- no --> FREE[Instant: 5, 10, 15, 30 min or 1 h,<br/>ends when work starts, nobody told]
     WH -- yes --> FW{For work?}
     FW -- yes --> PUR[Purpose + 15 min to 3 h, no delay] --> TOLD1[Partner told:<br/>work unblock with the purpose]
-    FW -- no --> DELAY[Delay that grows each time today:<br/>10 s, 30 s, 2 min, then 5 min]
+    FW -- no --> DELAY[Delay that grows each time today:<br/>10 s, 30 s, 1 min, then 2 min]
     DELAY --> LEN[5, 10 or 15 min] --> TOLD2[Partner told:<br/>unblock alert, capped]
     LEN --> NUDGE[Corner nudge at start and end:<br/>OK / I'm struggling]
     LEN --> LADDER[2nd–4th unblock within the hour<br/>escalates the ladder]

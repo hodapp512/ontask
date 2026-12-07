@@ -38,14 +38,14 @@ class BlockingTest {
         u.startRegular(listOf("reddit.com"), 5, t, 10)
         assertEquals(30, u.nextDelaySec(t + 60))
         u.startRegular(listOf("reddit.com"), 5, t + 60, 30)
-        assertEquals(120, u.nextDelaySec(t + 120))
-        u.startRegular(listOf("reddit.com"), 5, t + 120, 120)
-        assertEquals(300, u.nextDelaySec(t + 180))
-        u.startRegular(listOf("reddit.com"), 5, t + 180, 300)
-        assertEquals(300, u.nextDelaySec(t + 240)) // 4th+ stays at 5m
+        assertEquals(60, u.nextDelaySec(t + 120))
+        u.startRegular(listOf("reddit.com"), 5, t + 120, 60)
+        assertEquals(120, u.nextDelaySec(t + 180))
+        u.startRegular(listOf("reddit.com"), 5, t + 180, 120)
+        assertEquals(120, u.nextDelaySec(t + 240)) // 4th+ stays at 2m
         assertEquals(4, u.todayCount(t + 240))
         // 3:59 next morning is still "today"; 4:00 resets
-        assertEquals(300, u.nextDelaySec(at(3, 59, 27)))
+        assertEquals(120, u.nextDelaySec(at(3, 59, 27)))
         assertEquals(10, u.nextDelaySec(at(4, 0, 27)))
     }
 

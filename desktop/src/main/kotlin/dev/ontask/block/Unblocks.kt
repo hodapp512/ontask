@@ -21,7 +21,7 @@ class UnblockRejected(msg: String) : Exception(msg)
  */
 class Unblocks(private val db: Db, private val prefs: Prefs, private val events: Events, private val zone: ZoneId = ZoneId.systemDefault()) {
 
-    val delays: List<Int> get() = prefs.str("unblock.delays", "10,30,120,300").split(",").mapNotNull { it.trim().toIntOrNull() }.ifEmpty { listOf(10, 30, 120, 300) }
+    val delays: List<Int> get() = prefs.str("unblock.delays", "10,30,60,120").split(",").mapNotNull { it.trim().toIntOrNull() }.ifEmpty { listOf(10, 30, 60, 120) }
     val resetHour: Int get() = prefs.int("unblock.reset_hour", 4)
     /** Not-for-work unblocks during work hours. */
     val durationsMin: List<Int> = listOf(5, 10, 15)
@@ -43,7 +43,7 @@ class Unblocks(private val db: Db, private val prefs: Prefs, private val events:
         }
     }
 
-    /** Seconds the user must wait before their next regular unblock: 10s, 30s, 2m, then 5m (configurable). */
+    /** Seconds the user must wait before their next regular unblock: 10s, 30s, 1m, then 2m (configurable). */
     fun nextDelaySec(now: Long): Int = delays[minOf(todayCount(now), delays.size - 1)]
 
     fun unblocksInLast(now: Long, windowSec: Long): Int = db.use { c ->

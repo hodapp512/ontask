@@ -856,3 +856,10 @@ when it comes to the front.*
 - **At startup, unless a place is saved, OnTask saves its icon at 380 points from the right edge** (just left of the
   system icons) before creating it. ⌘-dragging the icon elsewhere is kept. When the bar is full, another app's icon
   (the leftmost) is hidden instead.
+
+## 2026-12-07 · Unblock wait tops out at 2 minutes
+
+- **Why:** the 4th not-for-work unblock of a day made you wait 5 minutes: you like the delay, but that was too long.
+- **Default waits are now 10 s, 30 s, 1 min, then 2 min** (was 10 s, 30 s, 2 min, 5 min). Still counted per day
+  (resets at 4 AM); the partner note and "Unblocks so far today" are unchanged. Changeable under Settings →
+  Blocking → Unblocking → Advanced: delays; a saved choice there wins.
