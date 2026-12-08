@@ -76,7 +76,7 @@ fun HomeScreen(uid: String, name: String) {
             Row(Modifier.fillMaxWidth()) { Text("Work hours", Modifier.weight(1f)); Muted(if (ranges.isEmpty()) "Day off" else ranges.joinToString(", ") { "${clock(it.first)}–${clock(it.second)}" }) }
             if (ranges.isNotEmpty()) {
                 val done = checkin?.getBoolean("evening") == true
-                Row(Modifier.fillMaxWidth()) { Text("Evening check-in", Modifier.weight(1f)); Muted(if (done) "Done ✓" else "Around ${clock(ranges.last().second)}") }
+                Row(Modifier.fillMaxWidth()) { Text("End of work day check-in", Modifier.weight(1f)); Muted(if (done) "Done ✓" else "Around ${clock(ranges.last().second)}") }
             }
         }
         PatternsCard(uid, ranges)

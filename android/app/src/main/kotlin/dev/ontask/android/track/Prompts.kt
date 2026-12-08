@@ -207,7 +207,7 @@ class Prompts(private val svc: AccessibilityService) {
         lastCheckinNote = now
         val open = PendingIntent.getActivity(svc, 7004, Intent(svc, dev.ontask.android.MainActivity::class.java).putExtra(dev.ontask.android.MainActivity.CHECKIN, due)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val title = when (due) { "MIDDAY" -> "Midday check-in"; "EVENING" -> "Evening check-in"; else -> "Plan your day" }
+        val title = when (due) { "MIDDAY" -> "Midday check-in"; "EVENING" -> "End of work day check-in"; else -> "Plan your day" }
         val n = NotificationCompat.Builder(svc, OnTaskApp.CHANNEL).setSmallIcon(R.drawable.ic_notify).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentTitle(title).setContentText("A couple of minutes, right here on your phone.").setContentIntent(open).setAutoCancel(true)
             .setTimeoutAfter(25 * 60_000L).build()

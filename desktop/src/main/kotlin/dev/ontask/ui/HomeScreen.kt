@@ -132,7 +132,7 @@ private fun AdsButton(app: App, version: Int, changed: () -> Unit) {
     else Button(toggle, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)) { Text("Enable ad blocking") }
 }
 
-/** Today's plan (tasks to check off, editable here all day), yesterday's for reference, and the evening reflection. */
+/** Today's plan (tasks to check off, editable here all day), yesterday's for reference, and the end of work day check-in. */
 @Composable
 private fun TodayCard(app: App, date: LocalDate, onReflect: () -> Unit) {
     val v by app.priorities.version.collectAsState()
@@ -151,9 +151,9 @@ private fun TodayCard(app: App, date: LocalDate, onReflect: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when {
-                    evening?.sent == true -> "Evening review sent ✓"
-                    end != null -> "Evening reflection · around ${LocalTime.of(end / 60 % 24, end % 60).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))}"
-                    else -> "Evening reflection"
+                    evening?.sent == true -> "End of work day check-in sent ✓"
+                    end != null -> "End of work day check-in · around ${LocalTime.of(end / 60 % 24, end % 60).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))}"
+                    else -> "End of work day check-in"
                 },
                 Modifier.weight(1f),
             )
@@ -201,7 +201,7 @@ private fun TodayHoursWindow(app: App, date: LocalDate, onClose: () -> Unit) {
 @Composable
 private fun ReflectionWindow(app: App, onClose: () -> Unit) {
     androidx.compose.ui.window.Window(
-        onCloseRequest = onClose, title = "Evening reflection", alwaysOnTop = true,
+        onCloseRequest = onClose, title = "End of work day check-in", alwaysOnTop = true,
         state = androidx.compose.ui.window.rememberWindowState(size = androidx.compose.ui.unit.DpSize(760.dp, 820.dp), position = androidx.compose.ui.window.WindowPosition.Aligned(Alignment.Center)),
     ) {
         OnTaskTheme(remember { themeOf(app) }) { PlanPromptContent(app, Prompt.EVENING, onDone = onClose, onLater = { onClose() }) }

@@ -419,7 +419,7 @@ fun BreakCardWindow(app: App, c: App.BreakCard, mode: ThemeMode) {
 /** Daily-rhythm prompt: planning / midday / evening, shown as its own window. */
 @Composable
 fun PromptWindow(app: App, prompt: Prompt, mode: ThemeMode) {
-    val title = when (prompt) { Prompt.PLANNING, Prompt.PLANNING_SHORT -> "Plan your day"; Prompt.MIDDAY -> "Midday check-in"; else -> "Evening check-in" }
+    val title = when (prompt) { Prompt.PLANNING, Prompt.PLANNING_SHORT -> "Plan your day"; Prompt.MIDDAY -> "Midday check-in"; else -> "End of work day check-in" }
     // On top of everything; closing counts as "Later" (10 min), and after two of those it stays until answered.
     Window(
         onCloseRequest = { app.finishPrompt(prompt, snoozeMin = 10) }, title = "OnTask — $title", alwaysOnTop = true,

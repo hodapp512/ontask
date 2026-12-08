@@ -172,7 +172,7 @@ flowchart TD
     MS -- Done --> H1{Anything unsorted?}
     H1 -- yes --> SORT1[Help sort these:<br/>screenshot, name, time, category] --> E
     H1 -- no --> E
-    E[Evening check-in<br/>30 min before work ends] --> ES{Done or later?}
+    E[End of work day check-in<br/>30 min before work ends] --> ES{Done or later?}
     ES -- later --> E
     ES -- Done --> H2{Anything unsorted?}
     H2 -- yes --> SORT2[Help sort these] --> R

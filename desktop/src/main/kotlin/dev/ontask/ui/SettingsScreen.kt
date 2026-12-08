@@ -82,7 +82,7 @@ private fun StartupSettings(app: App) {
     }
 }
 
-/** Midday and evening check-ins; the evening one comes a set time before work hours end. */
+/** Midday and end of work day check-ins; the end of work day one comes a set time before work hours end. */
 @Composable
 private fun RhythmSettings(app: App) {
     var midday by remember { mutableStateOf(app.prefs.bool("rhythm.midday", true)) }
@@ -92,8 +92,8 @@ private fun RhythmSettings(app: App) {
     var bed by remember { mutableStateOf(app.bedtimeMin) }
     SectionCard("Daily rhythm") {
         SwitchSetting("Midday check-in", "Halfway through your working time.", midday) { midday = it; app.prefs.set("rhythm.midday", it) }
-        SwitchSetting("Evening check-in", "How the day felt, before your daily report goes out.", evening) { evening = it; app.prefs.set("rhythm.evening_at_end", it) }
-        if (evening) SettingRow("Evening check-in comes", "Before your work hours end, so you do it while you're still at the desk.") {
+        SwitchSetting("End of work day check-in", "How the day felt, before your daily report goes out.", evening) { evening = it; app.prefs.set("rhythm.evening_at_end", it) }
+        if (evening) SettingRow("End of work day check-in comes", "Before your work hours end, so you do it while you're still at the desk.") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(15, 30, 45, 60).forEach { m -> FilterChip(lead == m, { lead = m; app.prefs.set("rhythm.evening_lead_min", m) }, label = { Text("$m min before") }) }
             }

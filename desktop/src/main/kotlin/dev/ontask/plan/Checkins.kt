@@ -48,7 +48,7 @@ object CheckinDraft {
     fun feeling(rating: Int): String = FEELINGS.firstOrNull { it.first == rating }?.second ?: "$rating/5"
 
     /** First line the partner reads before the message; the server adds it when delivering. */
-    fun intro(fullName: String?): String? = fullName?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "Here is $it's evening review." }
+    fun intro(fullName: String?): String? = fullName?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "Here is $it's end of work day review." }
 
     fun deepShare(r: DailyReport?): Int? {
         r ?: return null

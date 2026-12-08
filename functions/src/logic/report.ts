@@ -140,7 +140,7 @@ export function reportHtml(p: ReportParts): string {
     sites.length ? `<h3 style="margin:16px 0 4px">Where the time went</h3><table>${sites.map((s) => row(fmtDuration(s.seconds), `${esc(s.name)}${s.category ? ` <span style="color:#889">· ${esc(s.category)}</span>` : ""}`)).join("")}</table>` : "",
     planTasks(c).length ? `<h3 style="margin:16px 0 4px">Plan · ${planTasks(c).filter((x) => x.done).length} of ${planTasks(c).length} done</h3><ul style="margin:0;padding-left:20px">${planTasks(c).map((x) => `<li${x.done ? ' style="color:#889"' : ""}>${x.done ? `<s>${esc(x.text)}</s>` : esc(x.text)}</li>`).join("")}</ul>` : "",
     middayRows(c?.midday).length ? `<h3 style="margin:16px 0 4px">Midday check-in</h3><table>${middayRows(c?.midday).map(([l, v]) => row(l, esc(v))).join("")}</table>` : "",
-    `<h3 style="margin:16px 0 4px">Evening check-in</h3>` + (c?.evening
+    `<h3 style="margin:16px 0 4px">End of work day check-in</h3>` + (c?.evening
       ? `<table>${row("Felt", esc(c.feeling ?? "—"))}${c.helped ? row("Helped", esc(c.helped)) : ""}${c.hurt ? row("Hurt", esc(c.hurt)) : ""}${c.change ? row("Tomorrow", esc(c.change)) : ""}</table>${c.note ? `<p style="margin:8px 0 0">“${esc(c.note)}”</p>` : ""}`
       : `<p style="margin:0;color:#667">No reflection today.</p>`),
     p.alsoToday?.length ? `<h3 style="margin:16px 0 4px">Also today</h3><p style="margin:0">${p.alsoToday.map(esc).join("<br>")}</p>` : "",

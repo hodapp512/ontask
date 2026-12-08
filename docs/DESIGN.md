@@ -203,7 +203,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   - The morning plan shows the previous plan day ("Yesterday", or "Friday" on a Monday) with what got done; each
     unfinished task has *Add to today*. Yesterday's "change for tomorrow" is shown as a hint. *Start my day* starts
     the day (and the before-work prompts); tasks added on Home before that don't.
-  - Checkable everywhere it shows: Home (Mac and phone; yesterday's plan isn't there), the midday and evening check-ins,
+  - Checkable everywhere it shows: Home (Mac and phone; yesterday's plan isn't there), the midday and end of work day check-ins,
     every nudge (drift prompts, reminders, Is this a break?, break over, the countdown, step 3) and the unblock delay
     screen. The phone's step-1 notification shows "Next on your plan: …".
   - Shared: `users/{uid}/plans/{date}` `{items: [{id, text, done}], updatedAt, by}`; the whole list is rewritten on
@@ -221,7 +221,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
      only after a struggling morning: under 60% focused or 30+ min wasted, and the last hour before lunch (breaks and
      away left out) no better than the morning; otherwise a *Something in the way?* link.
   5. **Done**.
-- **Help sort these** (after the midday and evening check-ins, in their own window, only when something is
+- **Help sort these** (after the midday and end of work day check-ins, in their own window, only when something is
   waiting): sites and apps with no category and pages or videos still Unsure, from both devices, today and
   yesterday, 30 s or more, the 10 with the most time. Each row: screenshot (click for full size; "📱 picture on your
   phone" / "💻 on your Mac" when the other device took it), name, title, time, category picker. Under the title:
@@ -234,7 +234,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   the window = 10 min); after that the window stays until answered.
 - The daily report gets "Morning 64% focused · Afternoon 48%" (split at lunch, or noon) and the midday answers.
 - **Morning check** (work days, with Today's plan): "Working 9:00–5:00 today?" Yes / start later or finish early / day off.
-- **Evening check-in + reflection** (one prompt) **30 minutes before work hours end** (15–60, in Settings):
+- **End of work day check-in + reflection** (one prompt; named for the end of work hours, since a half day can end at noon) **30 minutes before work hours end** (15–60, in Settings):
   - Today's plan is shown at the top, checkable (Mac and phone).
   1. Rate today: Rough / Meh / Okay / Good / Great
   2. What helped / what hurt (one line each)
@@ -400,7 +400,7 @@ scrolling scrolls the page; focused sessions of 25+ min (count, longest); distra
 - **Partner reactions:** one-tap (👍 / Proud of you / Call me when you can / Take a walk) + optional short reply → notification on user's Mac and phone. No partner-initiated nudging, no unblock approvals.
 - **Partner view:** the same "Today so far" view you see (bar, timeline, where the time went, longest focused
   sessions), live, with earlier days, plus **Check-in notes** (the plan with finished tasks struck through, the
-  midday and evening check-ins and the note to the partner, as far as filled in).
+  midday and end of work day check-ins and the note to the partner, as far as filled in).
   - On the partner's home, **Someone you support comes first** (above Your day). Its card is the day, longest
     sessions, where the time went (open, top 5, "Show all") and check-in notes; the raw messages are only on the
     full-day page. No text runs off the screen (long words and links wrap).
@@ -452,6 +452,6 @@ Sensible defaults; every step skippable and finishable later in settings except 
 
 1. **Tracking-only** — desktop shell, SQLite, Swift helper (active window, idle), metadata classification + rules, daily report, diagnostics. Never touches the hosts file.
 2. **Take over blocking** — daemon, escalating delay, expiring + purpose-bound unblocks, work-hours calendar, Focus session, first-run setup, installer.
-3. **Intelligence** — OCR, text + vision models, provider options, intervention ladder, planning, evening reflection, battery prompt.
+3. **Intelligence** — OCR, text + vision models, provider options, intervention ladder, planning, end of work day check-in, battery prompt.
 4. **Firebase + PWA** — auth, pairing, server-sent messages, scheduled pushes, partner view/settings/reactions, model recommendations, releases/update check.
 5. **Later** — group UI, browser extension, Windows / native Android if needed.

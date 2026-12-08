@@ -21,7 +21,7 @@ Every change updates DESIGN.md, DECISIONS.md and FLOWS.md where it affects them.
 |---|---|---|
 | 1 | Tracking, classification rules, report, diagnostics | done |
 | 2 | Hosts blocking (daemon), escalating/purpose unblocks, work-hours calendar, Focus, setup wizard, `.dmg` | done; runs in **dry-run** until you cut over |
-| 3 | OCR/screenshots, AI providers, intervention ladder, planning, evening reflection, battery prompt | done; AI is opt-in |
+| 3 | OCR/screenshots, AI providers, intervention ladder, planning, end of work day check-in, battery prompt | done; AI is opt-in |
 | 4 | Firebase rules/functions, PWA, pairing, partner messages, scheduled pushes, update check, release workflow | done; verified on emulators, not deployed |
 
 ## Layout

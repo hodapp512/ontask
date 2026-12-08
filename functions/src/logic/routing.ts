@@ -57,7 +57,7 @@ export function halfDayStart(now: Date, tz: string): number {
   return now.getTime() - (((hour % 12) * 60 + minute) * 60_000 + now.getUTCSeconds() * 1000 + now.getUTCMilliseconds());
 }
 
-/** At most 2 drifting alerts in the morning and 2 in the afternoon; extras are listed in the evening review. */
+/** At most 2 drifting alerts in the morning and 2 in the afternoon; extras are listed in the end of work day review. */
 export function driftAllowed(sentThisHalfDay: number, cap = DRIFT_ALERTS_PER_HALF_DAY): boolean {
   return sentThisHalfDay < cap;
 }

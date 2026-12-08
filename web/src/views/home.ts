@@ -189,7 +189,7 @@ function whereTimeWent(sites: any[], edit?: { uid: string; categories: Cat[] }):
 
 /**
  * What they wrote in the day's check-ins, as far as they've got: the plan (finished tasks struck through), the midday
- * check-in and the evening one with their note to you. Nothing yet: no section.
+ * check-in and the end of work day one with their note to you. Nothing yet: no section.
  */
 export function checkinNotes(c: DocumentData | undefined, planItems: { text: string; done?: boolean }[] | undefined): HTMLElement | null {
   const tasks = (planItems ?? []).filter((t) => t?.text?.trim());
@@ -203,7 +203,7 @@ export function checkinNotes(c: DocumentData | undefined, planItems: { text: str
   if (mid && mid.length) parts.push(h("div", {}, h("p", { class: "note-h" }, "Midday"), ...(mid as HTMLElement[])));
   if (c?.evening === true) {
     const eve = [line("Felt", c.feeling), line("Helped", c.helped), line("Hurt", c.hurt), line("Tomorrow", c.change)].filter(Boolean) as HTMLElement[];
-    parts.push(h("div", {}, h("p", { class: "note-h" }, "Evening"), ...eve, c.note?.trim() && h("p", { class: "quote" }, `“${c.note.trim()}”`)));
+    parts.push(h("div", {}, h("p", { class: "note-h" }, "End of work day"), ...eve, c.note?.trim() && h("p", { class: "quote" }, `“${c.note.trim()}”`)));
   }
   if (!parts.length) return null;
   return h("details", { open: true }, h("summary", {}, "Check-in notes"), h("div", { class: "stack" }, parts));
@@ -237,7 +237,7 @@ function scheduleCard(s: DocumentData | undefined, eveningDone: boolean): HTMLEl
   const habits = ((s.habits ?? []) as any[]).filter((x) => x.enabled && (x.days ?? []).includes(iso)).sort((a, b) => a.time.localeCompare(b.time));
   const rows = [
     h("p", { class: "row between" }, h("span", {}, "Work hours"), h("span", { class: "muted" }, ranges.length ? ranges.map((r) => `${clock(r.startMin)}–${clock(r.endMin)}`).join(", ") : "Day off")),
-    ranges.length > 0 && h("p", { class: "row between" }, h("span", {}, "Evening check-in"), h("span", { class: eveningDone ? "ok" : "muted" }, eveningDone ? "Done ✓" : nowMin >= ranges[ranges.length - 1].endMin ? "Not done yet" : `Around ${clock(ranges[ranges.length - 1].endMin)}`)),
+    ranges.length > 0 && h("p", { class: "row between" }, h("span", {}, "End of work day check-in"), h("span", { class: eveningDone ? "ok" : "muted" }, eveningDone ? "Done ✓" : nowMin >= ranges[ranges.length - 1].endMin ? "Not done yet" : `Around ${clock(ranges[ranges.length - 1].endMin)}`)),
     ...habits.map((x) => { const [hh, mm] = String(x.time).split(":").map(Number); const past = hh * 60 + mm < nowMin; return h("p", { class: "row between" + (past ? " past" : "") }, h("span", {}, x.name), h("span", { class: "muted" }, clock(hh * 60 + mm))); }),
   ];
   return h("div", { class: "card" }, h("h3", {}, "Today's plan"), rows);
@@ -260,7 +260,7 @@ async function partnerSection(u: User, links: { id: string; data(): DocumentData
       h("option", { value: "messages", selected: l.share === "messages" }, "Only the messages you send")) as HTMLSelectElement;
     const mine = reactions.filter((r) => r.ref.parent.parent?.id === d.id);
     section.append(h("div", { class: "card" },
-      h("div", { class: "row" }, h("div", { class: "avatar" }, initial(l.partnerName)), h("div", { class: "grow" }, h("h3", {}, l.partnerName ?? "Your partner"), h("p", { class: "muted small" }, "Gets your evening review and alerts you choose to send"))),
+      h("div", { class: "row" }, h("div", { class: "avatar" }, initial(l.partnerName)), h("div", { class: "grow" }, h("h3", {}, l.partnerName ?? "Your partner"), h("p", { class: "muted small" }, "Gets your end of work day review and alerts you choose to send"))),
       h("label", {}, `What ${firstName(l.partnerName ?? "they")} can see`, sel),
       mine.length > 0 && h("div", { class: "stack" }, h("p", { class: "muted small" }, "Recent encouragement"), mine.map((r) => h("div", { class: "msg" }, h("small", {}, ago(r.get("ts"))), label(r.get("kind")) + (r.get("reply") ? ` — “${r.get("reply")}”` : "")))),
     ));
@@ -292,7 +292,7 @@ function inviteCard(): HTMLElement {
   };
   area.append(h("button", { class: "primary", onclick: (e: Event) => make(e.currentTarget as HTMLButtonElement) }, "Invite a partner"));
   return h("div", { class: "card" },
-    h("p", {}, "Someone you trust gets a short evening review from you and, if you want, a heads-up when you're struggling. They never have to approve anything."),
+    h("p", {}, "Someone you trust gets a short end of work day review from you and, if you want, a heads-up when you're struggling. They never have to approve anything."),
     area,
   );
 }

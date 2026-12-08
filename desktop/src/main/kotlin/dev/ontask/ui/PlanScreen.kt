@@ -159,7 +159,7 @@ internal fun EveningCard(app: App, date: LocalDate, onDone: () -> Unit) {
     if (!edited && existing?.message != null) draft = existing.message
     var step by remember { mutableStateOf(if (existing?.sent == true) 3 else 1) }
 
-    SectionCard("Evening reflection", "How the day felt, what helped and hurt, one change for tomorrow, and a note for your partner.") {
+    SectionCard("End of work day reflection", "How the day felt, what helped and hurt, one change for tomorrow, and a note for your partner.") {
         if (step == 3 && existing?.sent == true) { Text("Today's check-in is done. ✔ It goes out with your daily report."); return@SectionCard }
         // Today's goals, for reference while you reflect.
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {

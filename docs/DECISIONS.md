@@ -863,3 +863,11 @@ when it comes to the front.*
 - **Default waits are now 10 s, 30 s, 1 min, then 2 min** (was 10 s, 30 s, 2 min, 5 min). Still counted per day
   (resets at 4 AM); the partner note and "Unblocks so far today" are unchanged. Changeable under Settings →
   Blocking → Unblocking → Advanced: delays; a saved choice there wins.
+
+## 2026-12-08 · "Evening check-in" is now "End of work day check-in"
+
+- **Why:** a half day can end at noon, and an "evening" check-in at noon is an odd name.
+- **Renamed everywhere you or your partner see it:** the Mac and phone check-in windows, Home, Settings, setup, the
+  web page, the daily report email ("End of work day check-in"), the phone reminder ("Time for your end of work day
+  check-in.") and the partner intro ("Here is Sam's end of work day review."). The timing is unchanged. Stored names
+  (the `evening` check-in key, `rhythm.evening_*` prefs, event types) stay, so saved data keeps working.

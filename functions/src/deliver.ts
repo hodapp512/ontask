@@ -28,7 +28,7 @@ export async function deliverToPartner(
     const snap = await msgs.where("ts", ">=", halfDayStart(now, tz)).get();
     const sent = snap.docs.filter((d) => DRIFT_TYPES.includes(d.get("type")) && !d.get("queuedForCheckin") && !d.get("includedInCheckin")).length;
     if (!driftAllowed(sent)) {
-      await msgs.add({ type, text: body, ts: now.getTime(), fromUid: link.trackedUid, ...dated, queuedForCheckin: true, delivery: { channel: "none", ok: false, detail: "over the limit of 2 alerts per morning/afternoon; listed in the evening review" } });
+      await msgs.add({ type, text: body, ts: now.getTime(), fromUid: link.trackedUid, ...dated, queuedForCheckin: true, delivery: { channel: "none", ok: false, detail: "over the limit of 2 alerts per morning/afternoon; listed in the end of work day review" } });
       return { delivered: false, reason: "rate_limited" };
     }
   }

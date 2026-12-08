@@ -41,7 +41,7 @@ export const onEventCreated = onDocumentCreated({ document: "users/{uid}/events/
   // Events addressed to the tracked user's own phone.
   // (Snoozing a check-in on the Mac used to push "Don't forget your check-in." here; it comes back on the Mac instead.)
   if (ev.type === "evening_checkin_phone") {
-    await pushTo(uid, await tokensOf(uid), "OnTask", "Time for your evening check-in.", { type: String(ev.type) });
+    await pushTo(uid, await tokensOf(uid), "OnTask", "Time for your end of work day check-in.", { type: String(ev.type) });
   }
   const n = await routeEvent(db, senders, uid, { type: ev.type, ts: ev.ts, payload: ev.payload }, now);
   await event.data!.ref.update({ processedAt: now.getTime(), delivered: n });
@@ -250,7 +250,7 @@ async function checkinSweep(uid: string, s: ScheduleDoc, now: Date, tokens: stri
   const flag = db.doc(`users/${uid}/sweepState/${date}`);
   const state = (await flag.get()).data() ?? {};
   if (st.state === "remind" && !state.reportSent && st.level > (state.reminded ?? 0)) {
-    await pushTo(uid, tokens, "OnTask", st.level >= 3 ? "Your check-in is overdue." : "Time for your evening check-in.", { type: "checkin_reminder" });
+    await pushTo(uid, tokens, "OnTask", st.level >= 3 ? "Your check-in is overdue." : "Time for your end of work day check-in.", { type: "checkin_reminder" });
     await flag.set({ reminded: st.level }, { merge: true });
   }
   await dailyReportSweep(uid, s, now, date, state);

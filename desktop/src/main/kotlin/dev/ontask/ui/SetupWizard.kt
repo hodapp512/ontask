@@ -101,7 +101,7 @@ private val rhythmStep = Step("Daily rhythm", "OnTask anchors your day to when y
     var midday by remember { mutableStateOf(app.prefs.bool("rhythm.midday", true)) }
     Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(true, {}, enabled = false); Text("Planning when you first arrive at the computer on a work day") }
     Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(midday, { midday = it; app.prefs.set("rhythm.midday", it) }); Text("Midday check-in at the midpoint of your working time") }
-    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(evening, { evening = it; app.prefs.set("rhythm.evening_at_end", it) }); Text("Evening check-in and reflection at the end of work hours") }
+    Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(evening, { evening = it; app.prefs.set("rhythm.evening_at_end", it) }); Text("End of work day check-in and reflection, before work hours end") }
 }
 
 private val partnerStep = Step("Accountability partner", "Pair with someone who supports you. They never have to approve anything — they just see what you choose to share. You can skip this.") { app -> PartnerSetupContent(app) }
