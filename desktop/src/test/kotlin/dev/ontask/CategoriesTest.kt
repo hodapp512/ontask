@@ -25,6 +25,35 @@ class CategoriesTest {
     }
     private fun rows() = db.use { c -> c.createStatement().executeQuery("SELECT category, level FROM ticks ORDER BY id").use { rs -> buildList { while (rs.next()) add(rs.getString(1) to rs.getString(2)) } } }
 
+    @Test fun workAdjacentFoldsIntoWorkWithItsHistory() {
+        assertTrue(Category.assignable.none { it.name == "WORK_SUPPORT" })
+        assertEquals(Category.CORE_WORK, Category.valueOf("WORK_SUPPORT")) // anything still arriving under the old name
+        db.use { c ->
+            c.createStatement().executeUpdate("INSERT INTO ticks(start_ts,end_ts,n,seconds,app,category,level,source,work_time,item_cat) VALUES (0,60,1,60,'Slack','WORK_SUPPORT','DEEP','RULE',1,NULL), (60,120,1,60,'Chrome','VARIABLE','DEEP','RULE',1,'WORK_SUPPORT')")
+            c.createStatement().executeUpdate("INSERT INTO rules(kind,pattern,category,created_ts) VALUES ('DOMAIN','linkedin.com','WORK_SUPPORT',0)")
+            c.createStatement().executeUpdate("INSERT INTO verdicts(item,level,category,source,ts) VALUES ('YouTube: x','DEEP','WORK_SUPPORT','USER_LABEL',0)")
+            c.createStatement().executeUpdate("INSERT INTO source_rules(source_key,category,ts) VALUES ('yt:chan','WORK_SUPPORT',0)")
+        }
+        assertEquals(1, store.mergeRetired())
+        assertEquals(listOf("CORE_WORK" to "DEEP", "VARIABLE" to "DEEP"), rows())
+        fun one(sql: String) = db.use { c -> c.createStatement().executeQuery(sql).use { rs -> rs.next(); rs.getString(1) } }
+        assertEquals("CORE_WORK", one("SELECT item_cat FROM ticks WHERE app='Chrome'"))
+        assertEquals("CORE_WORK", one("SELECT category FROM rules WHERE pattern='linkedin.com'"))
+        assertEquals("CORE_WORK", one("SELECT category FROM verdicts"))
+        assertEquals("CORE_WORK", one("SELECT category FROM source_rules"))
+        assertEquals("1", one("SELECT deleted FROM categories WHERE name='WORK_SUPPORT'")) // so the phone drops it too
+        assertEquals(0, store.mergeRetired()) // nothing left the second time
+    }
+
+    @Test fun cloudReportsTakeTheNewCategory() {
+        val o = kotlinx.serialization.json.Json.parseToJsonElement("""{"date":"2026-12-01","timeline":[{"a":0,"c":"Work adjacent","k":"D"},{"a":5,"c":"Entertainment / News / Social","k":"W"}],
+            "topSites":[{"name":"Slack","category":"Work adjacent","categoryId":"WORK_SUPPORT","seconds":60}]}""") as kotlinx.serialization.json.JsonObject
+        val r = dev.ontask.cloud.CategoryMerge.rewrite(o)!!
+        assertEquals("""{"date":"2026-12-01","timeline":[{"a":0,"c":"Work","k":"D"},{"a":5,"c":"Entertainment / News / Social","k":"W"}],"topSites":[{"name":"Slack","category":"Work","categoryId":"CORE_WORK","seconds":60}]}""", r.toString())
+        assertNull(dev.ontask.cloud.CategoryMerge.rewrite(r))
+        assertEquals("""{"item":"x","category":"CORE_WORK"}""", dev.ontask.cloud.CategoryMerge.rewrite(kotlinx.serialization.json.Json.parseToJsonElement("""{"item":"x","category":"WORK_SUPPORT"}""") as kotlinx.serialization.json.JsonObject).toString())
+    }
+
     @Test fun addRenameAndRelevel() {
         val client = store.add("Client work", Level.DEEP, variable = false)
         assertTrue(client in Category.assignable)
@@ -75,7 +104,7 @@ class CategoriesTest {
         assertEquals(Category.ENTERTAINMENT, c.classify(Sample(app = "Chrome", url = "https://search.brave.com/settings")).category)
         // Email, calendars and documents can be work or personal: judged one by one.
         assertEquals(Category.VARIABLE, Classifier(emptyList()).classify(Sample(app = "Chrome", url = "https://docs.google.com/document/d/1")).category)
-        assertEquals(Category.WORK_SUPPORT, Classifier(emptyList()).classify(Sample(app = "Chrome", url = "https://slack.com/x")).category)
+        assertEquals(Category.CORE_WORK, Classifier(emptyList()).classify(Sample(app = "Chrome", url = "https://slack.com/x")).category)
         assertEquals("google.com/search?q=excalidraw or mermaid", itemKey("Chrome", "x", "https://www.google.com/search?q=Excalidraw+or++mermaid&oq=x"))
         assertEquals("duckduckgo.com/search?q=news", itemKey("Chrome", "x", "https://duckduckgo.com/?q=news"))
         assertEquals("Google search: news", dev.ontask.classify.Pages.label("google.com", "news - Google Search", "https://www.google.com/search?q=news"))

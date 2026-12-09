@@ -46,7 +46,7 @@ object PhoneRules {
                 val before = lastRuleItems ?: emptyMap()
                 items.filter { (k, v) -> before[k] != v }.forEach { (k, v) ->
                     val kind = runCatching { RuleKind.valueOf(k.substringBefore('|')) }.getOrNull() ?: return@forEach
-                    val cat = Category.registry[v as? String ?: return@forEach] ?: return@forEach
+                    val cat = Category.find(v as? String ?: return@forEach) ?: return@forEach
                     runCatching { onRuleChanged(kind, k.substringAfter('|'), cat) }
                 }
                 lastRuleItems = items
@@ -81,8 +81,8 @@ object PhoneRules {
     /** Set by the tracker: re-sort the recorded time a rule covers. */
     @Volatile var onRuleChanged: (RuleKind, String, Category) -> Unit = { _, _, _ -> }
 
-    fun verdict(item: String): Category? = verdicts[item]?.let { Category.registry[it] }
-    fun sourceRule(key: String?): Category? = key?.let { sourceRules[it] }?.let { Category.registry[it] }
+    fun verdict(item: String): Category? = verdicts[item]?.let { Category.find(it) }
+    fun sourceRule(key: String?): Category? = key?.let { sourceRules[it] }?.let { Category.find(it) }
 
     /** Whether [ts] (epoch seconds) is in today's work hours (the day's exception, else its weekday). */
     @Suppress("UNCHECKED_CAST")

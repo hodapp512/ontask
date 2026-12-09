@@ -50,7 +50,7 @@ class RelabelTest {
         assertEquals(1, rules.relabelHistory(dev.ontask.classify.RuleKind.DOMAIN, "wikipedia.org", dev.ontask.Category.VARIABLE))
         val row = db.use { c -> c.createStatement().executeQuery("SELECT category, level, item, item_cat FROM ticks").use { rs -> rs.next(); listOf(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)) } }
         assertEquals(listOf("VARIABLE", "MIXED", "Wikipedia: Eric Gill", null), row) // Unsure until judged
-        // A user rule for the whole site beats the built-in Work adjacent rule for every subdomain.
+        // A user rule for the whole site beats the built-in Work rule for every subdomain.
         val cls = dev.ontask.classify.Classifier(listOf(dev.ontask.classify.Rule(1, dev.ontask.classify.RuleKind.DOMAIN, "wikipedia.org", dev.ontask.Category.VARIABLE, user = true)))
         assertEquals(dev.ontask.Category.VARIABLE, cls.classify(Sample(app = "Chrome", url = "https://en.wikipedia.org/wiki/X")).category)
     }
@@ -62,9 +62,9 @@ class RelabelTest {
             c.createStatement().executeUpdate("""INSERT INTO ticks(start_ts,end_ts,n,seconds,app,domain,category,level,source,work_time,proc_ms)
                 VALUES (0,60,12,60,'Safari','youtube.com','ENTERTAINMENT','WASTED','RULE',1,1), (60,120,12,60,'Xcode',NULL,'UNKNOWN','MIXED','METADATA',1,1)""")
         }
-        assertEquals(1, rules.relabelHistory(dev.ontask.classify.RuleKind.DOMAIN, "youtube.com", dev.ontask.Category.WORK_SUPPORT))
+        assertEquals(1, rules.relabelHistory(dev.ontask.classify.RuleKind.DOMAIN, "youtube.com", dev.ontask.Category.CORE_WORK))
         assertEquals(1, rules.relabelHistory(dev.ontask.classify.RuleKind.APP, "Xcode", dev.ontask.Category.CORE_WORK))
         val levels = db.use { c -> c.createStatement().executeQuery("SELECT level FROM ticks ORDER BY start_ts").use { rs -> buildList { while (rs.next()) add(rs.getString(1)) } } }
-        assertEquals(listOf("DEEP", "DEEP"), levels) // Work adjacent counts as Focused by default
+        assertEquals(listOf("DEEP", "DEEP"), levels) // Work counts as Focused by default
     }
 }

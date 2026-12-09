@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PhoneOverlayTest {
-    private val ws = Category.WORK_SUPPORT
+    private val ws = Category.CORE_WORK
     private val ent = Category.ENTERTAINMENT
     private val run = Run(1000, 1900, ws.level, mapOf("Podcast Addict" to 600L, "Slack" to 300L), ws,
         mapOf("Podcast Addict" to ItemRef("Podcast Addict", pkg = "com.bambuna.podcastaddict"), "Slack" to ItemRef("Slack", pkg = "com.Slack")), phone = true)

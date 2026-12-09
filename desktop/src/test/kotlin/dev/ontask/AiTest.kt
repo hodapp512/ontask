@@ -37,7 +37,7 @@ class AiTest {
             val r = s.judgeItem(Sample(app = "Safari", title = "Kotlin Coroutines Explained", url = "https://www.youtube.com/watch?v=x"), listOf("Ship phase 3"), mapOf("Channel" to "Kotlin by JetBrains"))!!
             assertEquals(Category.CORE_WORK, r.category); assertEquals(0.82, r.probability); assertEquals(Source.AI_PAGE, r.source)
             // Options are the labels you see (Varies itself isn't one), described for the model; the state carries what was looked up.
-            assertTrue("\"Work\"" in body && "\"Work adjacent\"" in body && "\"Varies\"" !in body, body)
+            assertTrue("\"Work\"" in body && "\"Work adjacent\"" !in body && "\"Varies\"" !in body, body)
             assertTrue("Channel: Kotlin by JetBrains" in body && "Today's plan: Ship phase 3" in body, body)
             val st = s.stats(0).single(); assertEquals(1, st.calls); assertEquals(0, st.failed)
         } finally { srv.stop(0) }

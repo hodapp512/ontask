@@ -114,6 +114,7 @@ class CloudSync(
             if (force || corrected || nowSec - lastReportTs >= 120) { uploadReport(c, uid, LocalDate.now(zone)); lastReportTs = nowSec }
             if (force || nowSec - lastHeatTs >= 600) { uploadHeat(c, uid); lastHeatTs = nowSec }
             settingsSync?.run(c, uid)
+            runCatching { CategoryMerge.runOnce(c, uid, prefs) }
             hooks.forEach { h -> runCatching { h(c, uid) } }
             uploadScheduleIfChanged(c, uid)
             uploadCheckinFlag(c, uid)

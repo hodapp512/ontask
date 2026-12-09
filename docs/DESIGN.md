@@ -62,8 +62,11 @@ This file describes how OnTask works now. **Why** each choice was made, and what
 - **Levels:** Focused / **Neutral** (stored as MIXED; called Mixed before Nov 3, 2026) / Wasted, plus **Away**
   (excluded from ratios).
 - **Categories are editable data** (rename, change level, add, delete → history re-sorted). Defaults:
-  Work (Focused), Work adjacent (Focused), Entertainment / News / Social (Wasted), Personal admin (Neutral),
-  **Varies** (judged per page) and **Other** (Neutral).
+  Work (Focused; also chat, meetings, notes and career, which were "Work adjacent" until Dec 9, 2026),
+  Entertainment / News / Social (Wasted), Personal admin (Neutral), **Varies** (judged per page) and **Other** (Neutral).
+- **Folded-in built-ins** (Work adjacent → Work): each device moves the old one's history, rules and answers into
+  the new one once at startup; the Mac also rewrites the day reports and verdicts already in Firestore, and the
+  server re-merges those days. Anything still arriving under the old name or label reads as the new one.
 - **Email, calendars, documents and file storage are Varies** (Gmail, Google Calendar/Docs/Drive, Outlook, the Mail
   and Calendar apps…): they can be work or personal, so each account or document is judged on its own (Gmail's
   address names the account). Your own rules win.

@@ -871,3 +871,16 @@ when it comes to the front.*
   web page, the daily report email ("End of work day check-in"), the phone reminder ("Time for your end of work day
   check-in.") and the partner intro ("Here is Sam's end of work day review."). The timing is unchanged. Stored names
   (the `evening` check-in key, `rhythm.evening_*` prefs, event types) stay, so saved data keeps working.
+
+## 2026-12-09 · Work adjacent is folded into Work
+
+- **Why:** you wanted one Work category instead of two; both counted as Focused, so the split only added choices.
+- **All history moves:** on the Mac, every reading, hourly total, rule, correction, page verdict, learned source rule
+  and AI answer filed under Work adjacent is now Work. The day reports already in Firestore (the Mac's and the
+  phone's, every day) and the shared verdicts are rewritten once by the Mac, and the server re-merges each day, so
+  the web page and your partner's view show Work too. Focused time and heat don't change (both were Focused).
+- **Defaults:** the apps and sites that were Work adjacent by default (Slack, Zoom, Teams, Notes, LinkedIn…) are
+  Work. The AI's description of Work now includes work chat and meetings, career and industry news.
+- **Old names still read right:** anything that arrives later as `WORK_SUPPORT` or "Work adjacent" (an older phone
+  build, a queued correction) counts as Work. A backup of the Mac database from just before is kept as
+  ontask.before-work-merge.db next to it.

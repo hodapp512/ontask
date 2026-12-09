@@ -117,6 +117,28 @@ class CloudClient(private val cfg: CloudConfig, private val keychain: Keychain? 
         if (r.statusCode() !in 200..299) throw CloudException("Firestore ${r.statusCode()}: ${r.body().take(300)}", r.statusCode())
     }
 
+    /** Overwrites only the top-level fields in [data] of an existing document; its other fields are kept. */
+    fun update(docPath: String, data: JsonObject) {
+        val mask = data.keys.joinToString("&") { "updateMask.fieldPaths=" + URLEncoder.encode(it, Charsets.UTF_8) }
+        val body = buildJsonObject { put("fields", FsValue.encodeFields(data)) }.toString()
+        val r = send(HttpRequest.newBuilder(URI.create("${cfg.firestoreBase}/$docPath?$mask&currentDocument.exists=true")).timeout(Duration.ofSeconds(30))
+            .header("Content-Type", "application/json").header("Authorization", "Bearer ${token()}").method("PATCH", HttpRequest.BodyPublishers.ofString(body)).build())
+        if (r.statusCode() !in 200..299) throw CloudException("Firestore ${r.statusCode()}: ${r.body().take(300)}", r.statusCode())
+    }
+
+    /** Lists a whole collection, page by page: document id to fields. */
+    fun listAll(collectionPath: String): List<Pair<String, JsonObject>> = buildList {
+        var pageToken: String? = null
+        do {
+            val url = "${cfg.firestoreBase}/$collectionPath?pageSize=300" + (pageToken?.let { "&pageToken=" + URLEncoder.encode(it, Charsets.UTF_8) } ?: "")
+            val r = send(HttpRequest.newBuilder(URI.create(url)).header("Authorization", "Bearer ${token()}").GET().build())
+            if (r.statusCode() !in 200..299) throw CloudException("Firestore ${r.statusCode()}: ${r.body().take(300)}", r.statusCode())
+            val body = json.parseToJsonElement(r.body()).jsonObject
+            (body["documents"] as? JsonArray)?.forEach { d -> val o = d.jsonObject; add(o["name"]!!.jsonPrimitive.content.substringAfterLast('/') to ((o["fields"] as? JsonObject)?.let { FsValue.decodeFields(it) } ?: JsonObject(emptyMap()))) }
+            pageToken = body["nextPageToken"]?.jsonPrimitive?.content
+        } while (pageToken != null)
+    }
+
     fun delete(docPath: String) {
         val r = send(HttpRequest.newBuilder(URI.create("${cfg.firestoreBase}/$docPath")).header("Authorization", "Bearer ${token()}").DELETE().build())
         if (r.statusCode() !in 200..299 && r.statusCode() != 404) throw CloudException("Firestore ${r.statusCode()}", r.statusCode())

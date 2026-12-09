@@ -32,9 +32,9 @@ class ClassifierTest {
     }
 
     @Test fun userRuleBeatsBuiltInAndReportsUserSource() {
-        val user = Rule(1, RuleKind.DOMAIN, "youtube.com", Category.WORK_SUPPORT, user = true)
+        val user = Rule(1, RuleKind.DOMAIN, "youtube.com", Category.CORE_WORK, user = true)
         val r = Classifier(listOf(user)).classify(s(url = "https://youtube.com/watch"))
-        assertEquals(Category.WORK_SUPPORT, r.category); assertEquals(Source.USER_LABEL, r.source); assertEquals(1L, r.ruleId)
+        assertEquals(Category.CORE_WORK, r.category); assertEquals(Source.USER_LABEL, r.source); assertEquals(1L, r.ruleId)
     }
 
     @Test fun titleKeywordBeatsDomainAndIsCaseInsensitive() {

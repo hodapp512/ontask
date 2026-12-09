@@ -181,7 +181,7 @@ class Tracker : AccessibilityService() {
             try {
                 val allowed = getSharedPreferences("ontask", MODE_PRIVATE).getBoolean("jev.ok", false)
                 val r = if (allowed) runCatching { Cloud.call("judgeSeen", mapOf("app" to app, "title" to t, "url" to u)) }.getOrNull() else null
-                val cat = (r?.get("category") as? String)?.let { Category.registry[it] }
+                val cat = (r?.get("category") as? String)?.let { Category.find(it) }
                 android.util.Log.i("OnTask", "judged $key: ${cat?.name ?: "unsure"} (jev=$allowed, reply=$r)")
                 if (cat != null) file(key, cat, t, Source.AI_PAGE)
                 else ask(key, if (isItem) "${subject}: ${t ?: u ?: ""}" else subject, isItem)

@@ -44,7 +44,7 @@ internal object DefaultSites {
             "perl.com lua.org imagemagick.org videolan.org opensource.org snapcraft.io proxmox.com regexr.com dbdiagram.io " +
             "excalidraw.com draw.io diagrams.net lucidchart.com miro.com whimsical.com"
         ),
-        Category.WORK_SUPPORT to (
+        Category.CORE_WORK to (
             "wix.com squarespace.com " +
             "meet.google.com chat.google.com " +
             "sites.google.com translate.google.com scholar.google.com notion.so notion.com atlassian.net atlassian.com " +

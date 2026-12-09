@@ -39,7 +39,7 @@ fun withDevices(r: DailyReport, others: List<Pair<JsonObject, JsonObject?>>, rul
             val level = Level.entries.firstOrNull { it.name.first().toString() == o["k"]?.jsonPrimitive?.contentOrNull } ?: return@forEach
             val label = o["c"]?.jsonPrimitive?.contentOrNull
             val top = (o["t"] as? JsonArray)?.associate { t -> t.jsonObject["n"]!!.jsonPrimitive.content to num(t.jsonObject, "s") } ?: emptyMap()
-            val run = Run(r.dayStart + num(o, "a"), r.dayStart + num(o, "b"), level, top, Category.registry.values.firstOrNull { it.label == label }, refs.filterKeys { it in top }, phone = true)
+            val run = Run(r.dayStart + num(o, "a"), r.dayStart + num(o, "b"), level, top, Category.byLabel(label), refs.filterKeys { it in top }, phone = true)
             runs.addAll(applyRules(run, rule, all))
         }
         (rep["deepSessions"] as? JsonArray)?.forEach { e -> deep.add(DeepSession(r.dayStart + num(e.jsonObject, "a"), r.dayStart + num(e.jsonObject, "b"))) }

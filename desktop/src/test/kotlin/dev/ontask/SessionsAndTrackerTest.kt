@@ -28,7 +28,7 @@ class SessionsAndTrackerTest {
             Run(105, 300, Level.DEEP, mapOf("Claude" to 195L), claude),
             Run(300, 400, Level.AWAY),
             Run(400, 410, Level.WASTED, mapOf("x.com" to 10L), Category.ENTERTAINMENT), // after away: joins the next one
-            Run(410, 500, Level.MIXED, mapOf("Mail" to 90L), Category.WORK_SUPPORT),
+            Run(410, 500, Level.MIXED, mapOf("Mail" to 90L), Category.CORE_WORK),
         )
         val out = Sessions.absorbShort(runs)
         assertEquals(listOf(0L to 300L, 300L to 400L, 400L to 500L), out.map { it.start to it.end })

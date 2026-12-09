@@ -280,6 +280,8 @@ class App(val dir: Path = dataDir()) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun start() {
+        // Once (2026-12-09): Work adjacent was folded into Work; its history moves over (see CategoryStore.mergeRetired).
+        runCatching { if (categories.mergeRetired() > 0) { reloadRules(); tracker.invalidate() } }.onFailure { System.err.println("category merge: $it"); it.printStackTrace() }
         runCatching { migrateCategories() }
         // Focus sessions were removed (2026-11-03): one still running from before ends now.
         runCatching { focus.stop(nowSec()) }
@@ -529,7 +531,7 @@ class App(val dir: Path = dataDir()) {
             if (cached != null) { tracker.applyAi(cached); return }
             // Judged before (in any run): reuse that answer; unsure then means unsure now (you're asked instead).
             verdicts.triedAnswer("app:$key")?.let { (_, cat) ->
-                cat?.let { Category.registry[it] }?.let { c -> dev.ontask.ai.AiResult(c, 1.0, Source.METADATA).also { r -> synchronized(aiCache) { aiCache[key] = r }; tracker.applyAi(r) } }
+                cat?.let { Category.find(it) }?.let { c -> dev.ontask.ai.AiResult(c, 1.0, Source.METADATA).also { r -> synchronized(aiCache) { aiCache[key] = r }; tracker.applyAi(r) } }
                 return
             }
             val text = if (ai.metadataOnly) null else helper.request("ocr", 15000, mapOf("skipIfUnchanged" to false))?.get("text")?.jsonPrimitive?.contentOrNull
@@ -737,13 +739,13 @@ class App(val dir: Path = dataDir()) {
                 schedule,
                 dev.ontask.cloud.TableSets.categories(db) { categories.load(); tracker.invalidate() },
                 dev.ontask.cloud.TableSets.rules(db) { changed ->
-                    changed.forEach { (kind, pattern, cat) -> cat?.let { Category.registry[it] }?.let { ruleStore.relabelHistory(dev.ontask.classify.RuleKind.valueOf(kind), pattern, it) } }
+                    changed.forEach { (kind, pattern, cat) -> cat?.let { Category.find(it) }?.let { ruleStore.relabelHistory(dev.ontask.classify.RuleKind.valueOf(kind), pattern, it) } }
                     reloadRules(); tracker.invalidate()
                 },
                 dev.ontask.cloud.TableSets.sourceRules(db),
             ),
             dev.ontask.cloud.VerdictSync(db, prefs) { item, title, cat, source, key, ts ->
-                Category.registry[cat]?.let { verdicts.set(item, title, it, runCatching { Source.valueOf(source) }.getOrDefault(Source.USER_LABEL), key, ts) }
+                Category.find(cat)?.let { verdicts.set(item, title, it, runCatching { Source.valueOf(source) }.getOrDefault(Source.USER_LABEL), key, ts) }
             },
         ) { prefs.get("cloud.device_id") ?: "mac" }
     }
@@ -1092,7 +1094,7 @@ class App(val dir: Path = dataDir()) {
                     buildList {
                         while (rs.next()) {
                             val app = rs.getString(1); val domain = rs.getString(2); val label = rs.getString(3); val title = rs.getString(4)
-                            val cat = Category.registry[rs.getString(5)] ?: Category.UNKNOWN
+                            val cat = Category.find(rs.getString(5)) ?: Category.UNKNOWN
                             // A page or video on a Varies site ("YouTube: feed") is decided by its key.
                             val key = if (label != null && cat.variable) dev.ontask.classify.itemKey(app, title, rs.getString(7)) else null
                             add(DriftItem(label ?: domain ?: app ?: "?", rs.getLong(6), domain, app, key, title, cat))

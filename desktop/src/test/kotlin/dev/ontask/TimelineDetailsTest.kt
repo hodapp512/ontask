@@ -41,12 +41,12 @@ class TimelineDetailsTest {
 
         // Open the stretch: click the bar.
         onNodeWithText("Today so far").assertExists()
-        onAllNodesWithText("Work adjacent ▾", substring = true).assertCountEquals(0)
+        onAllNodesWithText("Work ▾", substring = true).assertCountEquals(0)
         clickTimeline()
         onNodeWithText("Podcast Addict").assertExists()
 
         // Pick Entertainment for Podcast Addict: the window stays, and its row says Entertainment.
-        onAllNodesWithText("Work adjacent ▾", substring = true)[0].performMouseInput { click(center) }
+        onAllNodesWithText("Work ▾", substring = true)[0].performMouseInput { click(center) }
         waitForIdle()
         onNodeWithText(ent).performMouseInput { click(center) }
         waitForIdle()
@@ -57,7 +57,7 @@ class TimelineDetailsTest {
         assertEquals(Category.ENTERTAINMENT, report.timeline.first { "Podcast Addict" in it.activity }.category)
 
         // Slack can be changed too, in the same window.
-        onNodeWithText("Work adjacent ▾", substring = true).performMouseInput { click(center) }
+        onNodeWithText("Work ▾", substring = true).performMouseInput { click(center) }
         waitForIdle()
         onNodeWithText(ent).performMouseInput { click(center) }
         waitForIdle()

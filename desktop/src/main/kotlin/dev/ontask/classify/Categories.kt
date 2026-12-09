@@ -41,6 +41,34 @@ class CategoryStore(private val db: Db) {
             repeat(3) { i -> ps.setString(i + 1, name) }; ps.executeQuery().use { rs -> rs.next() && rs.getInt(1) == 1 } } }
     }
 
+    /**
+     * Moves everything stored under a built-in that was folded into another ([Category.merged]: Work adjacent → Work)
+     * into that one: activity, hourly totals, your rules and corrections, page verdicts, learned source rules and AI
+     * answers. The old one is marked deleted so other devices drop it too. Returns how many readings moved.
+     */
+    fun mergeRetired(): Int {
+        var moved = 0
+        Category.merged.forEach { (from, to) ->
+            val level = Category.valueOf(to).level
+            db.tx { c ->
+                fun run(sql: String, vararg args: String) = c.prepareStatement(sql).use { ps -> args.forEachIndexed { i, a -> ps.setString(i + 1, a) }; ps.executeUpdate() }
+                moved += run("UPDATE ticks SET category=?, level=? WHERE category=?", to, level.name, from)
+                run("UPDATE ticks SET item_cat=?, level=? WHERE item_cat=?", to, level.name, from)
+                run("UPDATE rules SET category=? WHERE category=?", to, from)
+                run("UPDATE labels SET category=? WHERE category=?", to, from)
+                run("UPDATE labels SET previous_category=? WHERE previous_category=?", to, from)
+                run("UPDATE verdicts SET category=?, level=? WHERE category=?", to, level.name, from)
+                run("UPDATE source_rules SET category=? WHERE category=?", to, from)
+                run("UPDATE ai_tried SET category=? WHERE category=?", to, from)
+                run("UPDATE ai_guesses SET category=? WHERE category=?", to, from)
+                run("INSERT INTO categories(name, label, level, deleted) VALUES (?, ?, ?, 1) ON CONFLICT(name) DO UPDATE SET deleted=1", from, from, level.name)
+                moveHourly(c, from, to, level)
+            }
+        }
+        load()
+        return moved
+    }
+
     /** Adds a category of the user's own; returns it. */
     fun add(label: String, level: Level, variable: Boolean): Category {
         val name = "c_" + System.currentTimeMillis()
@@ -120,7 +148,7 @@ class Verdicts(private val db: Db) {
 
     @Synchronized
     fun get(item: String): Category? = cache.getOrPut(item) {
-        db.use { c -> c.prepareStatement("SELECT category FROM verdicts WHERE item=? AND category IS NOT NULL").use { ps -> ps.setString(1, item); ps.executeQuery().use { rs -> if (rs.next()) Category.registry[rs.getString(1)] else null } } }
+        db.use { c -> c.prepareStatement("SELECT category FROM verdicts WHERE item=? AND category IS NOT NULL").use { ps -> ps.setString(1, item); ps.executeQuery().use { rs -> if (rs.next()) Category.find(rs.getString(1)) else null } } }
     }
 
     /** Saves a verdict and re-counts past time on that page or video; your own answers may create a source rule. */
@@ -154,12 +182,12 @@ class Verdicts(private val db: Db) {
     }
 
     fun ruleFor(sourceKey: String?): Category? = sourceKey?.let { k ->
-        db.use { c -> c.prepareStatement("SELECT category FROM source_rules WHERE source_key=?").use { ps -> ps.setString(1, k); ps.executeQuery().use { rs -> if (rs.next()) Category.registry[rs.getString(1)] else null } } }
+        db.use { c -> c.prepareStatement("SELECT category FROM source_rules WHERE source_key=?").use { ps -> ps.setString(1, k); ps.executeQuery().use { rs -> if (rs.next()) Category.find(rs.getString(1)) else null } } }
     }
 
     /** Learned source rules, newest first, for Settings → Categories. */
     fun rules(): List<Pair<String, Category>> = db.use { c ->
-        c.createStatement().use { st -> st.executeQuery("SELECT source_key, category FROM source_rules ORDER BY ts DESC").use { rs -> buildList { while (rs.next()) Category.registry[rs.getString(2)]?.let { add(rs.getString(1) to it) } } } }
+        c.createStatement().use { st -> st.executeQuery("SELECT source_key, category FROM source_rules ORDER BY ts DESC").use { rs -> buildList { while (rs.next()) Category.find(rs.getString(2))?.let { add(rs.getString(1) to it) } } } }
     }
 
     fun deleteRule(sourceKey: String) = db.use { c -> c.prepareStatement("DELETE FROM source_rules WHERE source_key=?").use { it.setString(1, sourceKey); it.executeUpdate() } }
