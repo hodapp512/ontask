@@ -884,3 +884,14 @@ when it comes to the front.*
 - **Old names still read right:** anything that arrives later as `WORK_SUPPORT` or "Work adjacent" (an older phone
   build, a queued correction) counts as Work. A backup of the Mac database from just before is kept as
   ontask.before-work-merge.db next to it.
+
+## 2026-12-14 · The Mac app's Java drawing uses OpenGL, not Metal
+
+- **Why:** OnTask often used 15–27% of a CPU core with nothing on screen. Java 25's Metal pipeline gives every window a
+  redraw timer and restarts it on every screen wake, for closed windows too (`MTLLayer.onScreenWakeup`, added by
+  JDK-8312198). A closed window never draws, so its timer never stops, and each closed pop-up can add another.
+- **`-Dsun.java2d.metal=false -Dsun.java2d.opengl=true`** for the app and the on-screen previews. Only Java's own window
+  layer changes; what's in the windows is still drawn by Compose (Skia). Tested with three Compose windows closed before
+  a simulated screen wake: 4.7% CPU with Metal, 0.1% with OpenGL.
+- **Not chosen:** forcing memory cleanups (didn't stop it in a test) or a newer Java (its latest source still does this).
+  Go back to Metal when the JDK fixes it.

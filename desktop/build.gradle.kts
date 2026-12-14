@@ -98,6 +98,11 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
     }
 }
 
+// Java 25's Metal pipeline restarts a per-window redraw timer on every screen wake, for closed windows too, and those
+// never stop (MTLLayer.onScreenWakeup): 15-27% CPU with nothing on screen. Java's own drawing uses OpenGL instead;
+// Compose's content is still drawn by Skia with Metal. Try Metal again once the JDK fixes it.
+val java2dMode = listOf("-Dsun.java2d.metal=false", "-Dsun.java2d.opengl=true")
+
 compose.desktop {
     application {
         mainClass = "dev.ontask.MainKt"
@@ -106,7 +111,7 @@ compose.desktop {
             "-Xmx192m", "--enable-native-access=ALL-UNNAMED", "-Xss512k", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:MaxMetaspaceSize=128m",
             // Trackpad pinch (Apple's gesture events) for zooming the timeline; see ui/Pinch.kt.
             "--add-exports=java.desktop/com.apple.eawt.event=ALL-UNNAMED",
-        )
+        ) + java2dMode
         nativeDistributions {
             targetFormats(TargetFormat.Dmg)
             packageName = "OnTask"
@@ -150,6 +155,7 @@ compose.desktop {
 tasks.register<JavaExec>("previewWindows") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.ontask.PreviewWindowsKt")
+    jvmArgs(java2dMode) // as the installed app draws
     systemProperty("ontask.noCloud", "true")
     args(project.findProperty("which")?.toString() ?: "step1")
 }
@@ -158,6 +164,7 @@ tasks.register<JavaExec>("previewWindows") {
 tasks.register<JavaExec>("previewTimeline") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.ontask.PreviewTimelineKt")
+    jvmArgs(java2dMode) // as the installed app draws
     systemProperty("ontask.noCloud", "true")
     args(project.findProperty("secs")?.toString() ?: "120", project.findProperty("what")?.toString() ?: "card", project.findProperty("data")?.toString() ?: "sample")
 }

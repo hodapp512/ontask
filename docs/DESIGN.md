@@ -382,6 +382,8 @@ scrolling scrolls the page; focused sessions of 25+ min (count, longest); distra
 ## Resource budget & storage
 
 - App RSS ≲ 250 MB idle; < 1% average CPU outside classification ticks.
+- Java's own drawing uses OpenGL, not Metal: Java 25's Metal pipeline keeps closed windows' redraw timers running
+  after a screen wake (DECISIONS, Dec 14, 2026).
 - **SQLite** on the Mac, batched writes. Only today's running totals held in memory.
 - Retention: raw ticks 90 days → rolled into per-hour summaries kept forever. OCR text never persisted.
 
