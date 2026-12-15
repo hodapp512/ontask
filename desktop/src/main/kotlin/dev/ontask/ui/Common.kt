@@ -276,19 +276,37 @@ fun fmtDate(d: java.time.LocalDate, weekday: Boolean = false): String =
 
 /**
  * Brings a pop-up forward with keyboard focus, and only the pop-up: activating OnTask makes macOS raise its other
- * windows too (the main window), so when OnTask wasn't in front those go back behind the app you were using.
+ * windows too (the main window), so when OnTask wasn't in front those go back behind the app you were using. While
+ * that happens they're fully transparent, so the main window doesn't flash across the screen.
  */
 suspend fun bringForwardAlone(popup: java.awt.Window) {
     val wasActive = java.awt.Window.getWindows().any { it.isActive }
-    runCatching { java.awt.Desktop.getDesktop().requestForeground(true) }
-    popup.toFront(); popup.requestFocus()
-    if (wasActive) return
-    // Activation finishes asynchronously, so send the others back again once it has.
-    for (wait in listOf(0L, 150L, 500L)) {
-        kotlinx.coroutines.delay(wait)
-        java.awt.Window.getWindows().filter { it !== popup && it.isShowing && !it.isAlwaysOnTop }.forEach { it.toBack() }
+    fun others() = java.awt.Window.getWindows().filter { it !== popup && it.isShowing && !it.isAlwaysOnTop }
+    val hidden = if (wasActive) emptyList() else others().filter { setOpacity(it, 0f) }
+    try {
+        runCatching { java.awt.Desktop.getDesktop().requestForeground(true) }
+        popup.toFront(); popup.requestFocus()
+        if (wasActive) return
+        // Activation finishes asynchronously, so send the others back again once it has.
+        for (wait in listOf(0L, 150L, 500L)) {
+            kotlinx.coroutines.delay(wait)
+            others().forEach { it.toBack() }
+            if (wait == 150L) hidden.forEach { setOpacity(it, 1f) }
+        }
+    } finally {
+        hidden.forEach { setOpacity(it, 1f) }
     }
 }
+
+/**
+ * Sets a window's native opacity. AWT refuses this for windows with a title bar, so it goes to the window's peer
+ * (needs `--add-opens java.desktop/java.awt` and `java.awt.peer`). False if it couldn't.
+ */
+private fun setOpacity(w: java.awt.Window, alpha: Float): Boolean = runCatching {
+    val peer = java.awt.Component::class.java.getDeclaredField("peer").apply { isAccessible = true }.get(w) ?: return false
+    Class.forName("java.awt.peer.WindowPeer").getMethod("setOpacity", Float::class.javaPrimitiveType).invoke(peer, alpha)
+    true
+}.getOrDefault(false)
 
 /**
  * Keeps OnTask's main window where it was when OnTask comes to the front through a pop-up (clicking a category

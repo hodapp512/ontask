@@ -233,6 +233,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   phone after a check-in done there.
 - **Every pop-up stays on top of other windows**, and only the pop-up comes forward: when OnTask comes to the front
   through any pop-up (shown, clicked or answered), its main window is sent back behind the app you were using.
+  While a pop-up brings OnTask forward, the main window is see-through, so it never flashes up in between.
   Opening the main window yourself (menu bar, Dock, Spotlight) brings it forward as usual. Check-ins can be put off twice a day each (Do this later, or closing
   the window = 10 min); after that the window stays until answered.
 - The daily report gets "Morning 64% focused · Afternoon 48%" (split at lunch, or noon) and the midday answers.

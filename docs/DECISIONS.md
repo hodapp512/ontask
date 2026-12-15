@@ -895,3 +895,15 @@ when it comes to the front.*
   a simulated screen wake: 4.7% CPU with Metal, 0.1% with OpenGL.
 - **Not chosen:** forcing memory cleanups (didn't stop it in a test) or a newer Java (its latest source still does this).
   Go back to Metal when the JDK fixes it.
+
+## 2026-12-15 · The main window is see-through while a pop-up comes forward
+
+- **Why:** each pop-up made the big main window flash across the screen. Giving the pop-up keyboard focus activates
+  OnTask, and macOS then raises the main window too; OnTask sent it back, but only 50–100 ms later. Measured in both
+  drawing modes, so not caused by the switch to OpenGL, though it may have made it easier to see.
+- **While OnTask isn't in front, a pop-up first makes its other windows fully transparent, brings itself forward,
+  sends them back, then makes them visible again** (about 0.2 s; bringForwardAlone). Opacity goes through the window's
+  native peer (`--add-opens java.desktop/java.awt` and `java.awt.peer`), since AWT refuses it for windows with a title
+  bar. It's always restored, even if the pop-up closes at once.
+- **Not chosen:** focusing the pop-up before activating (still raised), making the main window unfocusable meanwhile
+  (raised for less time but still raised), not taking focus at all (rejected 2026-11-03: typing would need a click first).

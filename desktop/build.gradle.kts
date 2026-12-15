@@ -101,6 +101,8 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
 // Java 25's Metal pipeline restarts a per-window redraw timer on every screen wake, for closed windows too, and those
 // never stop (MTLLayer.onScreenWakeup): 15-27% CPU with nothing on screen. Java's own drawing uses OpenGL instead;
 // Compose's content is still drawn by Skia with Metal. Try Metal again once the JDK fixes it.
+// A pop-up makes the main window see-through while macOS brings OnTask forward (no flash); see bringForwardAlone.
+val windowOpacity = listOf("--add-opens=java.desktop/java.awt=ALL-UNNAMED", "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED")
 val java2dMode = listOf("-Dsun.java2d.metal=false", "-Dsun.java2d.opengl=true")
 
 compose.desktop {
@@ -111,7 +113,7 @@ compose.desktop {
             "-Xmx192m", "--enable-native-access=ALL-UNNAMED", "-Xss512k", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:MaxMetaspaceSize=128m",
             // Trackpad pinch (Apple's gesture events) for zooming the timeline; see ui/Pinch.kt.
             "--add-exports=java.desktop/com.apple.eawt.event=ALL-UNNAMED",
-        ) + java2dMode
+        ) + java2dMode + windowOpacity
         nativeDistributions {
             targetFormats(TargetFormat.Dmg)
             packageName = "OnTask"
