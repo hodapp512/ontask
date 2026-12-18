@@ -907,3 +907,12 @@ when it comes to the front.*
   bar. It's always restored, even if the pop-up closes at once.
 - **Not chosen:** focusing the pop-up before activating (still raised), making the main window unfocusable meanwhile
   (raised for less time but still raised), not taking focus at all (rejected 2026-11-03: typing would need a click first).
+
+## 2026-12-18 · …and when a pop-up closes
+
+- **Why:** the main window still flashed. A recording of a real pop-up showed the 2026-12-15 change working as the
+  pop-up opened; the flash came when it closed (here 1.4 s later): with OnTask in front, macOS made the main window the
+  front one, fully visible, for about 150 ms until OnTask sent it back.
+- **Every pop-up window has PopupFront: as it closes with OnTask in front, the main window turns see-through, goes back
+  behind, and turns visible again about 0.4 s later.** The front goes back to the app you were in only when no other
+  pop-up is up, so a step replacing another keeps its focus. Pop-ups opened from the main window are left alone.

@@ -187,6 +187,7 @@ private fun TodayHoursWindow(app: App, date: LocalDate, onClose: () -> Unit) {
         onCloseRequest = onClose, title = "Today's work hours", alwaysOnTop = true, resizable = false,
         state = androidx.compose.ui.window.rememberWindowState(size = size, position = centeredOnActiveScreen(size)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(remember { themeOf(app) }) {
             androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,6 +205,7 @@ private fun ReflectionWindow(app: App, onClose: () -> Unit) {
         onCloseRequest = onClose, title = "End of work day check-in", alwaysOnTop = true,
         state = androidx.compose.ui.window.rememberWindowState(size = androidx.compose.ui.unit.DpSize(760.dp, 820.dp), position = androidx.compose.ui.window.WindowPosition.Aligned(Alignment.Center)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(remember { themeOf(app) }) { PlanPromptContent(app, Prompt.EVENING, onDone = onClose, onLater = { onClose() }) }
     }
 }

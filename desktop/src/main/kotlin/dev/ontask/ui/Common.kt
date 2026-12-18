@@ -275,6 +275,17 @@ fun fmtDate(d: java.time.LocalDate, weekday: Boolean = false): String =
     d.format(java.time.format.DateTimeFormatter.ofPattern(if (weekday) "EEEE, MMM d, yyyy" else "MMM d, yyyy", java.util.Locale.US))
 
 /**
+ * For every pop-up window: when it closes while OnTask is in front, macOS would bring the main window forward in its
+ * place (a flash across the screen); see [KeepMainBack.popupClosing]. With [focus], it also comes forward with keyboard
+ * focus when it opens ([bringForwardAlone]).
+ */
+@Composable
+fun PopupFront(window: java.awt.Window, focus: Boolean = true) {
+    if (focus) androidx.compose.runtime.LaunchedEffect(Unit) { bringForwardAlone(window) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { KeepMainBack.popupClosing(window) } }
+}
+
+/**
  * Brings a pop-up forward with keyboard focus, and only the pop-up: activating OnTask makes macOS raise its other
  * windows too (the main window), so when OnTask wasn't in front those go back behind the app you were using. While
  * that happens they're fully transparent, so the main window doesn't flash across the screen.
@@ -302,7 +313,7 @@ suspend fun bringForwardAlone(popup: java.awt.Window) {
  * Sets a window's native opacity. AWT refuses this for windows with a title bar, so it goes to the window's peer
  * (needs `--add-opens java.desktop/java.awt` and `java.awt.peer`). False if it couldn't.
  */
-private fun setOpacity(w: java.awt.Window, alpha: Float): Boolean = runCatching {
+internal fun setOpacity(w: java.awt.Window, alpha: Float): Boolean = runCatching {
     val peer = java.awt.Component::class.java.getDeclaredField("peer").apply { isAccessible = true }.get(w) ?: return false
     Class.forName("java.awt.peer.WindowPeer").getMethod("setOpacity", Float::class.javaPrimitiveType).invoke(peer, alpha)
     true
@@ -378,6 +389,25 @@ object KeepMainBack {
             Thread.sleep(120)
             javax.swing.SwingUtilities.invokeLater(action)
         }.apply { isDaemon = true }.start()
+    }
+
+    /**
+     * A pop-up is closing (called before its window goes away). If OnTask is in front because of it, macOS is about to
+     * make the main window the front one: it's see-through until it's back behind the app you were in. The front goes
+     * back to that app only if no other pop-up is up (one step replacing another keeps its focus).
+     */
+    fun popupClosing(popup: java.awt.Window) {
+        val m = main ?: return
+        if (allowed() || mainWasFront || !m.isShowing || m === popup) return
+        if (java.awt.Window.getWindows().none { it.isActive || it.isFocused }) return
+        if (!setOpacity(m, 0f)) return
+        var step = 0
+        javax.swing.Timer(60) { e ->
+            step++
+            if (m.isShowing) m.toBack()
+            if (step == 1 && popups() == 0) lastOtherApp()?.takeIf { it.isNotBlank() && it != "dev.ontask.app" }?.let { id -> runCatching { ProcessBuilder("open", "-b", id).start() } }
+            if (step >= 6) { setOpacity(m, 1f); (e.source as javax.swing.Timer).stop() }
+        }.start()
     }
 
     private fun afterPopups() {

@@ -55,7 +55,7 @@ fun SortWindow(app: App, initial: List<App.SortItem>, mode: ThemeMode) {
         onCloseRequest = { app.sortClosed() }, title = "OnTask — help sort these", alwaysOnTop = true,
         state = rememberWindowState(size = size, position = centeredOnActiveScreen(size)),
     ) {
-        LaunchedEffect(Unit) { bringForwardAlone(window) }
+        PopupFront(window)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize()) { SortContent(app, initial) } }
     }
 }
@@ -82,6 +82,7 @@ private fun SortContent(app: App, initial: List<App.SortItem>) {
     }
     big?.let { img ->
         Window(onCloseRequest = { big = null }, title = "Screenshot", state = rememberWindowState(size = DpSize(1040.dp, 760.dp)), alwaysOnTop = true) {
+            PopupFront(window, focus = false)
             Image(img, null, Modifier.fillMaxSize().clickable { big = null }, contentScale = ContentScale.Fit)
         }
     }

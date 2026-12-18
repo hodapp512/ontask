@@ -47,6 +47,7 @@ fun VariableAskWindow(app: App, ask: App.VariableAsk, mode: ThemeMode) {
         onCloseRequest = { app.variableClosed(ask.item) }, title = "OnTask", alwaysOnTop = true, resizable = false, focusable = false,
         state = rememberWindowState(size = DpSize(480.dp, 250.dp), position = centeredOnActiveScreen(DpSize(480.dp, 250.dp))),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("I can't tell whether this is work. What is it?", style = MaterialTheme.typography.titleMedium)
@@ -77,6 +78,7 @@ fun UnknownAskWindow(app: App, ask: App.UnknownAsk, mode: ThemeMode) {
         onCloseRequest = { KeepMainBack.handBackThen { app.unknownClosed(ask.name) } }, title = "OnTask", alwaysOnTop = true, resizable = false, focusable = false,
         state = rememberWindowState(size = size, position = centeredOnActiveScreen(size)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Which category is this?", style = MaterialTheme.typography.titleMedium)

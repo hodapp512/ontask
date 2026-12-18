@@ -193,6 +193,7 @@ internal fun UnblockPickerWindow(app: App, blocked: List<String>, startSite: Str
         onCloseRequest = onClose, title = "Unblock a site", alwaysOnTop = true, resizable = true,
         state = state,
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(remember { themeOf(app) }) { Surface(Modifier.fillMaxSize()) {
             val site = chosen
             val strict = remember { app.blocking.strictNow(App.nowSec()) }
@@ -279,6 +280,7 @@ internal fun AddSitesWindow(app: App, onClose: () -> Unit) {
         onCloseRequest = onClose, title = "Add sites to block", alwaysOnTop = true, resizable = false,
         state = rememberWindowState(size = DpSize(420.dp, 360.dp), position = WindowPosition.Aligned(Alignment.Center)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(remember { themeOf(app) }) { Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Blocked around the clock; unblocking is harder in work hours.", style = MaterialTheme.typography.bodyMedium)

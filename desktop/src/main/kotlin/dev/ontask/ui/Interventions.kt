@@ -79,6 +79,7 @@ internal fun BatteryAskWindow(app: App, mode: ThemeMode) {
     val size = DpSize(480.dp, 220.dp)
     val state = rememberWindowState(size = size, position = centeredOnActiveScreen(size))
     Window(onCloseRequest = { app.answerBattery(false) }, title = "OnTask", alwaysOnTop = true, resizable = true, state = state) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize()) { FitHeight(state, 480.dp) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Battery is at 20%", style = MaterialTheme.typography.titleLarge)
@@ -105,7 +106,7 @@ fun InterventionWindow(app: App, iv: Intervention, mode: ThemeMode) {
                 onCloseRequest = { app.interventionClosed() }, title = "OnTask — are you on task?", alwaysOnTop = true, resizable = true,
                 state = state,
             ) {
-                LaunchedEffect(Unit) { bringForwardAlone(window) }
+                PopupFront(window)
                 OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) { FitHeight(state, 540.dp) { if (iv.reminder) Reminder(app, iv) else if (iv.breakSec > 0) BreakCheck(app, iv) else StepOne(app, iv) } } }
             }
         }
@@ -118,7 +119,7 @@ fun InterventionWindow(app: App, iv: Intervention, mode: ThemeMode) {
                 onCloseRequest = { app.interventionClosed() }, title = "OnTask — are you on task?", alwaysOnTop = true, resizable = true,
                 state = state,
             ) {
-                LaunchedEffect(Unit) { bringForwardAlone(window) }
+                PopupFront(window)
                 OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) { FitHeight(state, 560.dp) { StepTwo(app, iv) } } }
             }
         }
@@ -129,7 +130,7 @@ fun InterventionWindow(app: App, iv: Intervention, mode: ThemeMode) {
                 onCloseRequest = { app.interventionClosed() }, title = "OnTask — reach out?", alwaysOnTop = true, resizable = true,
                 state = state,
             ) {
-                LaunchedEffect(Unit) { bringForwardAlone(window) }
+                PopupFront(window)
                 OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) { FitHeight(state, 540.dp) { StepThree(app, iv) } } }
             }
         }
@@ -152,7 +153,7 @@ private fun CountdownWindow(app: App, iv: Intervention, mode: ThemeMode) {
         onCloseRequest = { app.countdownClosed() }, title = "OnTask — telling your partner", alwaysOnTop = true, resizable = true,
         state = state,
     ) {
-        LaunchedEffect(Unit) { bringForwardAlone(window) }
+        PopupFront(window)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) { FitHeight(state, 560.dp) { Countdown(app, iv) } } }
     }
 }
@@ -393,7 +394,7 @@ fun BreakCardWindow(app: App, c: App.BreakCard, mode: ThemeMode) {
         onCloseRequest = { app.breakCardClosed() }, title = "OnTask", alwaysOnTop = true, resizable = true,
         state = state,
     ) {
-        LaunchedEffect(Unit) { bringForwardAlone(window) }
+        PopupFront(window)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) { FitHeight(state, 500.dp) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -425,6 +426,7 @@ fun PromptWindow(app: App, prompt: Prompt, mode: ThemeMode) {
         onCloseRequest = { app.finishPrompt(prompt, snoozeMin = 10) }, title = "OnTask — $title", alwaysOnTop = true,
         state = rememberWindowState(size = DpSize(640.dp, 760.dp), position = centeredOnActiveScreen(DpSize(640.dp, 760.dp))),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) {
             Surface(Modifier.fillMaxSize().clearFocusOnTap()) {
                 PlanPromptContent(app, prompt, onDone = { app.finishPrompt(prompt) }, onLater = { m -> app.finishPrompt(prompt, snoozeMin = m) }, laterLeft = app.snoozesLeft(prompt))
@@ -441,6 +443,7 @@ fun UnblockNudgeWindow(app: App, n: App.UnblockNudge, mode: ThemeMode) {
         onCloseRequest = { app.unblockNudgeOk() }, title = "OnTask", alwaysOnTop = true, resizable = false, focusable = false,
         state = rememberWindowState(size = DpSize(440.dp, 190.dp), position = WindowPosition.Aligned(Alignment.BottomEnd)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (n.ending) {
@@ -478,6 +481,7 @@ fun BedtimeWindow(app: App, n: App.BedtimeNudge, mode: ThemeMode) {
         onCloseRequest = { if (left <= 0) app.bedtimeSnooze(10) }, title = "OnTask", alwaysOnTop = true, resizable = false,
         state = rememberWindowState(size = size, position = centeredOnActiveScreen(size)),
     ) {
+        PopupFront(window, focus = false)
         OnTaskTheme(mode) { Surface(Modifier.fillMaxSize().clearFocusOnTap()) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
