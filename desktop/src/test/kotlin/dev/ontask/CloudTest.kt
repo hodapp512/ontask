@@ -66,6 +66,9 @@ class CloudTest {
             events.emit("checkin", 1001, "message" to "Today: good")
             Habits(prefs).add("Morning prayer", "06:30")
 
+            val yesterday = LocalDate.now().minusDays(1); val noon = yesterday.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
+            db.use { c -> c.createStatement().use { it.executeUpdate("INSERT INTO ticks(start_ts,end_ts,n,seconds,app,category,level,source,work_time) VALUES ($noon,${noon + 60},12,60,'Xcode','CORE_WORK','DEEP','METADATA',1)") } }
+
             assertFalse(sync.syncOnce(2000)) // not linked yet
             sync.linkThisMac("custom-token")
             fake.reactionsResponse = """[{"document":{"fields":{"kind":{"stringValue":"proud"},"reply":{"stringValue":"Nice"},"ts":{"integerValue":"5000"},"trackedUid":{"stringValue":"uid-1"}}}}]"""
@@ -84,6 +87,9 @@ class CloudTest {
             val before = fake.requests.size
             assertTrue(sync.syncOnce(2100))
             assertTrue(fake.requests.drop(before).none { it.second.contains("/schedule/current") || it.second.contains("/events") })
+            // The day before went up once, not on every pass.
+            val late = fake.requests.filter { it.first == "PATCH" && it.second.contains("/deviceReports/${yesterday}_mac-") }
+            assertEquals(1, late.size); assertTrue("Xcode" in late[0].third && "\"sites\"" in late[0].third)
         } finally { fake.server.stop(0) }
     }
 
@@ -112,6 +118,24 @@ class CloudTest {
         assertTrue("Entertainment / News / Social" in partner && "youtube.com" in partner)
         assertFalse("Funny Cat Video" in partner)
         assertTrue("Funny Cat Video" in sync.reportPayload(r, 1L, titles = true).toString())
+    }
+
+    @Test fun siteTimesAddUpEveryPagePerLevel() {
+        val db = Db.memory(); val date = LocalDate.of(2026, 12, 1)
+        val start = date.atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() + 10 * 3600
+        db.use { c ->
+            c.createStatement().use { st ->
+                fun page(i: Int, sec: Int, title: String, cat: String, level: String) = st.executeUpdate("""INSERT INTO ticks(start_ts,end_ts,n,seconds,app,title,url,domain,category,level,source,work_time,item,item_cat)
+                    VALUES (${start + i * 600},${start + i * 600 + sec},1,$sec,'Safari','$title','https://www.youtube.com/watch?v=$i','youtube.com','VARIABLE','$level','AI_PAGE',1,'YouTube: $title','$cat')""")
+                repeat(50) { page(it, 60, "Clip $it", "ENTERTAINMENT", "WASTED") }
+                page(50, 300, "Long one: part 2", "ENTERTAINMENT", "WASTED"); page(51, 120, "Learning Java", "CORE_WORK", "DEEP")
+            }
+        }
+        val sites = Reports(db).siteTimes(date)
+        assertEquals(listOf(Triple("YouTube", dev.ontask.Level.WASTED, 3300L), Triple("YouTube", dev.ontask.Level.DEEP, 120L)), sites.map { Triple(it.name, it.level, it.seconds) })
+        val sync = CloudSync(Prefs(db), Events(db), Reports(db), { Settings() }, Habits(Prefs(db)), Checkins(db))
+        val json = sync.siteTimesJson(sites).toString()
+        assertTrue("YouTube" in json); assertFalse("Long one" in json || "Clip" in json) // no page titles
     }
 
     @Test fun updateCheckComparesVersions() {

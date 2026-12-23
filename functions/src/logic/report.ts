@@ -1,5 +1,6 @@
 import { localParts } from "./routing";
 import { workEndMin } from "./schedule";
+import type { SiteTime } from "./merge";
 import type { ScheduleDoc } from "./types";
 
 /** Days off start counting at 6 PM; the report goes by 8 PM at the latest (or when work ends, if later). */
@@ -25,7 +26,9 @@ export interface ReportDoc {
   totals?: Record<string, number>;
   deepSessions?: { a: number; b: number }[];
   distractionEvents?: number;
-  topSites?: { name: string; category?: string; seconds: number }[];
+  topSites?: SiteTime[];
+  /** Every app and site per level, when the Mac sends them (topSites only has the longest rows). */
+  sites?: SiteTime[];
   /** Focused % before and after lunch (or noon). */
   halves?: { morning?: number; afternoon?: number };
 }
@@ -62,8 +65,8 @@ export function middayRows(m?: MiddayDoc): [string, string][] {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** [title]: "Here is Dennis's day" or "Your day"; [who]: "Dennis" or "You", for "didn't use the computer today". */
-/** [autoSends]: messages OnTask sent your partner by itself (only in your own copy). */
-export interface ReportParts { title: string; who: string; report?: ReportDoc; checkin?: CheckinDoc; alsoToday?: string[]; link: string; autoSends?: string[] }
+/** [autoSends]: messages OnTask sent your partner by itself (only in your own copy). [categories]: what each category counts as. */
+export interface ReportParts { title: string; who: string; report?: ReportDoc; checkin?: CheckinDoc; alsoToday?: string[]; link: string; autoSends?: string[]; categories?: ScheduleDoc["categories"] }
 
 const AUTO_REASONS: Record<string, string> = {
   ignored: "you didn't answer the check-in",
@@ -77,18 +80,75 @@ export function autoSendLine(at: string, reason: string, site: string | undefine
 }
 
 export const partnerParts = (first: string) => ({ title: `Here is ${first}'s day`, who: first });
+/** Your own report email's subject. */
+export const ownSubject = (isoDate: string) => `OnTask · Your day: ${fmtDate(isoDate)}`;
 export const ownParts = { title: "Your day", who: "You" };
+
+/** What the built-in categories count as, for when the account's own list isn't there (or lacks one). */
+const BUILT_IN_LEVELS: Record<string, string> = { CORE_WORK: "DEEP", WORK_SUPPORT: "DEEP", ENTERTAINMENT: "WASTED" };
+
+export interface GroupedSite { name: string; category?: string; seconds: number }
+export interface LevelGroup { key: string; label: string; color: string; total: number; rows: GroupedSite[]; rest: number }
+
+/** "youtube.com" (a site) and "YouTube" (its pages, or the phone's app) are the same place. */
+const siteKey = (name: string) => name.toLowerCase().replace(/^www\./, "").replace(/\.(com|org|net)$/, "");
+
+/**
+ * What "Where the time went" lists: the first [SHORT_LIST] apps and sites of a level from 3 minutes up, and past those
+ * only ones of 10 minutes or more. So a short list keeps its small items and a long one drops them into "Everything else".
+ */
+const MIN_LISTED_SEC = 180, LONG_LIST_MIN_SEC = 600, SHORT_LIST = 5;
+
+/**
+ * "Where the time went" under Focused, Neutral and Wasted: each level's day total, its apps and sites worth
+ * listing (at most [max], longest first), and the [rest] of its total that they don't cover. A site is one row per level
+ * however many of its pages were open. A row without its own level counts as its category does; unknown ones are
+ * Neutral, as in the apps.
+ */
+export function sitesByLevel(p: ReportParts, max = Infinity): LevelGroup[] {
+  const levels = new Map(Object.entries(BUILT_IN_LEVELS));
+  for (const c of p.categories ?? []) levels.set(c.id, c.variable ? "MIXED" : c.level);
+  const source = [...(p.report?.sites ?? p.report?.topSites ?? [])].sort((a, b) => b.seconds - a.seconds);
+  if (!source.length) return [];
+  const byLevel = new Map<string, Map<string, GroupedSite>>();
+  for (const s of source) {
+    const level = s.level ?? levels.get(s.categoryId ?? "") ?? "MIXED";
+    // A page's row is "YouTube: Learning Java".
+    const cut = s.itemKey ? s.name.indexOf(": ") : -1;
+    const name = cut > 0 ? s.name.slice(0, cut) : s.name;
+    const sites = byLevel.get(level) ?? new Map<string, GroupedSite>();
+    byLevel.set(level, sites);
+    const row = sites.get(siteKey(name)) ?? { name, category: s.category, seconds: 0 };
+    sites.set(siteKey(name), row);
+    if (row.name.includes(".") && !name.includes(".")) row.name = name;
+    row.seconds += s.seconds;
+  }
+  return LEVELS.map(([key, label, color]) => {
+    const rows = [...(byLevel.get(key)?.values() ?? [])].sort((a, b) => b.seconds - a.seconds)
+      .filter((r, i) => r.seconds >= (i < SHORT_LIST ? MIN_LISTED_SEC : LONG_LIST_MIN_SEC)).slice(0, max);
+    const total = p.report?.totals?.[key] ?? 0;
+    return { key, label, color, total, rows, rest: Math.max(0, total - rows.reduce((n, s) => n + s.seconds, 0)) };
+  }).filter((g) => g.rows.length || g.total >= 60);
+}
+
+/** The three levels side by side: each app or site with its time beside it, wrapping where a phone's columns are narrow. */
+function sitesColumns(groups: LevelGroup[]): string {
+  const item = (name: string, sec: number, color: string) => `<div style="margin:0 0 5px;color:${color}">${esc(name)} <span style="color:#667;white-space:nowrap">${fmtDuration(sec)}</span></div>`;
+  return `<table style="width:100%;table-layout:fixed;border-collapse:collapse"><tr>${groups.map((g) => `<td style="vertical-align:top;padding:0 8px 0 0;font-size:13px;line-height:1.3;word-wrap:break-word;overflow-wrap:break-word">
+    <div style="border-top:3px solid ${g.color};padding:6px 0 8px;font-size:14px"><b>${g.label}</b><br>${fmtDuration(g.total)}</div>
+    ${g.rows.map((s) => item(s.name, s.seconds, "#123")).join("")}${g.rest >= 60 ? item("Everything else", g.rest, "#889") : ""}</td>`).join("")}</tr></table>`;
+}
 
 function facts(p: ReportParts) {
   const t = p.report?.totals ?? {};
   const active = LEVELS.reduce((n, [k]) => n + (t[k] ?? 0), 0);
   const sessions = [...(p.report?.deepSessions ?? [])].sort((a, b) => (b.b - b.a) - (a.b - a.a));
-  return { t, active, sessions, sites: (p.report?.topSites ?? []).slice(0, 6) };
+  return { t, active, sessions };
 }
 
 /** The daily report as text (push, text message, and the email's plain-text part). */
 export function reportText(p: ReportParts): string {
-  const { t, active, sessions, sites } = facts(p);
+  const { t, active, sessions } = facts(p);
   const lines: string[] = [`${p.title}.`];
   if (!active) lines.push(`${p.who} didn't use the computer today.`);
   else {
@@ -97,7 +157,9 @@ export function reportText(p: ReportParts): string {
     const halves = halvesLine(p.report);
     if (halves) lines.push(halves);
     if (sessions.length) lines.push(`Longest focused session ${fmtDuration(sessions[0].b - sessions[0].a)} (${sessions.length} in all)`);
-    if (sites.length) lines.push("Where the time went: " + sites.map((s) => `${s.name} ${fmtDuration(s.seconds)}`).join(", "));
+    // The totals are in the line above, so only levels with something to name.
+    const groups = sitesByLevel(p, 3).filter((g) => g.rows.length);
+    if (groups.length) lines.push("Where the time went:", ...groups.map((g) => `${g.label}: ` + g.rows.map((s) => `${s.name} ${fmtDuration(s.seconds)}`).join(", ")));
   }
   const c = p.checkin;
   const tasks = planTasks(c);
@@ -126,7 +188,8 @@ export function planTasks(c?: CheckinDoc): PlanTask[] {
 
 /** The same report as a simple formatted email. */
 export function reportHtml(p: ReportParts): string {
-  const { t, active, sessions, sites } = facts(p);
+  const { t, active, sessions } = facts(p);
+  const groups = active ? sitesByLevel(p) : [];
   const c = p.checkin;
   const bar = active ? LEVELS.map(([k, , color]) => `<td style="background:${color};height:10px;width:${((t[k] ?? 0) / active) * 100}%"></td>`).join("") : "";
   const row = (label: string, value: string) => `<tr><td style="color:#667;padding:2px 12px 2px 0;vertical-align:top">${label}</td><td style="padding:2px 0">${value}</td></tr>`;
@@ -137,7 +200,7 @@ export function reportHtml(p: ReportParts): string {
       : `<p>${esc(p.who)} didn't use the computer today.</p>`,
     active && halvesLine(p.report) ? `<p style="margin:0;color:#556">${esc(halvesLine(p.report)!)}</p>` : "",
     sessions.length ? `<h3 style="margin:16px 0 4px">Longest focused sessions</h3><p style="margin:0">${sessions.slice(0, 3).map((s) => fmtDuration(s.b - s.a)).join(" · ")}</p>` : "",
-    sites.length ? `<h3 style="margin:16px 0 4px">Where the time went</h3><table>${sites.map((s) => row(fmtDuration(s.seconds), `${esc(s.name)}${s.category ? ` <span style="color:#889">· ${esc(s.category)}</span>` : ""}`)).join("")}</table>` : "",
+    groups.length ? `<h3 style="margin:16px 0 6px">Where the time went</h3>${sitesColumns(groups)}` : "",
     planTasks(c).length ? `<h3 style="margin:16px 0 4px">Plan · ${planTasks(c).filter((x) => x.done).length} of ${planTasks(c).length} done</h3><ul style="margin:0;padding-left:20px">${planTasks(c).map((x) => `<li${x.done ? ' style="color:#889"' : ""}>${x.done ? `<s>${esc(x.text)}</s>` : esc(x.text)}</li>`).join("")}</ul>` : "",
     middayRows(c?.midday).length ? `<h3 style="margin:16px 0 4px">Midday check-in</h3><table>${middayRows(c?.midday).map(([l, v]) => row(l, esc(v))).join("")}</table>` : "",
     `<h3 style="margin:16px 0 4px">End of work day check-in</h3>` + (c?.evening

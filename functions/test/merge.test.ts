@@ -88,4 +88,14 @@ describe("overlap in sites and the heat map", () => {
     expect(m.overlap).toEqual({ deep: -180, active: -180, workDeep: -180, workActive: -180, offWasted: -0, offActive: -0 });
     expect(m.report!.topSites!.find((s) => s.name === "Claude")!.seconds).toBe(360);
   });
+  it("carries the Mac's per-site totals, trimmed per level, next to a phone that only sends rows", () => {
+    const sites = [{ name: "YouTube", level: "WASTED", seconds: 600 }];
+    const mac = { device: { id: "m", kind: "mac" }, date: "d", totals: { WASTED: 600 }, timeline: [{ a: 0, b: 600, k: "W" }], sites };
+    const phone = { device: { id: "p", kind: "phone" }, date: "d", totals: { WASTED: 300 }, timeline: [{ a: 300, b: 600, k: "W" }], topSites: [{ name: "Instagram", seconds: 300 }] };
+    const want = [{ name: "YouTube", level: "WASTED", seconds: 300 }, { name: "Instagram", seconds: 300 }];
+    const m = mergeDay([mac, phone], [{ date: "d", device: mac.device, sites }, { date: "d", device: phone.device, topSites: phone.topSites }]);
+    expect(m.report!.sites).toEqual(want);
+    expect(m.items.sites).toEqual(want);
+    expect(mergeDay([phone], []).report).not.toHaveProperty("sites");
+  });
 });

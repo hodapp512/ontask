@@ -12,6 +12,9 @@ data class Subject(val name: String, val category: Category, val seconds: Long, 
     val isItem get() = itemKey != null
 }
 
+/** All of a day's time on one app or site at one level, every page and video included; [category] has the most of it. */
+data class SiteTime(val name: String, val level: Level, val category: Category, val seconds: Long)
+
 data class DailyReport(
     val date: LocalDate,
     val dayStart: Long,
@@ -105,6 +108,32 @@ class Reports(private val db: Db, private val zone: ZoneId = ZoneId.systemDefaul
 
             DailyReport(date, start, all, work, timeline, Sessions.deepSessions(timeline), Sessions.distractionEvents(timeline), worst, subjects)
         }
+    }
+
+    /** Every app and site of [date] per level, longest first: [topSubjects][DailyReport.topSubjects] only has the longest pages. */
+    fun siteTimes(date: LocalDate): List<SiteTime> {
+        class Row(val name: String, val level: Level, val category: Category, val seconds: Long)
+        val start = date.atStartOfDay(zone).toEpochSecond(); val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        val rows = db.use { c ->
+            c.prepareStatement(
+                """SELECT subject, level, category, SUM(seconds), MAX(COALESCE(i_app, i_title, i_url)) IS NOT NULL FROM ($unionSql)
+                   WHERE ts >= ? AND ts < ? AND level != 'AWAY' AND subject != '' GROUP BY subject, level, category""",
+            ).use { ps ->
+                ps.setLong(1, start); ps.setLong(2, end)
+                ps.executeQuery().use { rs ->
+                    buildList {
+                        while (rs.next()) {
+                            // A page is "YouTube: Learning Java"; anything else is the app or site itself.
+                            val s = rs.getString(1); val isPage = rs.getInt(5) == 1 && ": " in s
+                            add(Row(if (isPage) s.substringBefore(": ") else dev.ontask.track.displayAppName(s), Level.valueOf(rs.getString(2)), Category.valueOf(rs.getString(3)), rs.getLong(4)))
+                        }
+                    }
+                }
+            }
+        }
+        return rows.groupBy { it.name to it.level }
+            .map { (k, v) -> SiteTime(k.first, k.second, v.groupBy { it.category }.maxBy { (_, r) -> r.sumOf { it.seconds } }.key, v.sumOf { it.seconds }) }
+            .filter { it.seconds >= MIN_SUBJECT_SEC }.sortedByDescending { it.seconds }
     }
 
     /** Per-day numbers for the heat map, from [from] through [to] (ticks and hourly summaries alike). */

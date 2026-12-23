@@ -916,3 +916,21 @@ when it comes to the front.*
 - **Every pop-up window has PopupFront: as it closes with OnTask in front, the main window turns see-through, goes back
   behind, and turns visible again about 0.4 s later.** The front goes back to the app you were in only when no other
   pop-up is up, so a step replacing another keeps its focus. Pop-ups opened from the main window are left alone.
+
+## 2026-12-22 · The daily report groups where the time went by focused, neutral and wasted
+
+- **Each level is its own column** in the email (less scrolling): its total, its apps and sites, then
+  "Everything else". The first 5 are listed from 3 minutes up, further ones only from 10 minutes, so a long list doesn't
+  fill up with small items. Texts name the 3 longest of each. Before, the 6 longest overall were mixed together, so wasted time could be missing from the list.
+- **A row's level is its category's current one**, from the category list the Mac uploads with the schedule; unknown or
+  deleted categories are Neutral. "Other" rows sit under Neutral even though up to 2 minutes at a time count as what
+  came before, so a level's rows and its total can differ by a little.
+- **A site is one row per level** ("YouTube 40m" under Wasted, "YouTube 20m" under Focused), and no
+  page names: listed under the site they were confusing ("feed 46m"). Before, every page and video was its own row.
+- **The Mac uploads whole-day totals per site and level** (`sites`, next to `topSites`): with about 100 pages a day the
+  12 `topSites` rows missed most of them (Dec 21: 61 min wasted on YouTube, none of it in the 12). They carry the level
+  the time really counted as. They hold names only, no page titles. Without
+  `sites` (an older Mac build, the phone) the server groups the `topSites` rows.
+- **Your own email's subject starts with "OnTask"**: "OnTask · Your day: Dec 22, 2026".
+- **The Mac also sends the day before again, once, at its first upload of a day or after a start**, so a day's last
+  minutes aren't missing.

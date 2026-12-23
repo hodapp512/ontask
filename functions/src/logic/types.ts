@@ -27,6 +27,8 @@ export interface ScheduleDoc {
   habits: HabitDef[];
   /** Bedtime, minutes after midnight; absent = no bedtime reminder. */
   bedtimeMin?: number;
+  /** Your categories and what each counts as (Varies ones as MIXED), written by the Mac. */
+  categories?: { id: string; label: string; level: string; variable?: boolean }[];
   /** Email the daily report to yourself too (default true). */
   reportEmail?: boolean;
 }

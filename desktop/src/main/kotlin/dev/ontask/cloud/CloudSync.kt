@@ -66,6 +66,7 @@ class CloudSync(
     private var client: CloudClient? = null
     private var clientCfg: CloudConfig? = null
     private var lastReportTs = 0L
+    private var reportDay: LocalDate? = null
     private var lastHeatTs = 0L
     private var lastInfoTs = 0L
     private val json = Json
@@ -110,8 +111,15 @@ class CloudSync(
             val uid = c.ensureUid()
             drainEvents(c, uid)
             val corrected = applyPhoneCorrections(c, uid)
+            // Once after midnight or a start, the day before too: its last minutes (and anything a newer version adds).
+            val today = LocalDate.now(zone)
+            if (reportDay != today) {
+                val before = today.minusDays(1)
+                if (settings().retentionDays >= 2 && reports.daily(before).totalsAll.isNotEmpty()) uploadReport(c, uid, before)
+                reportDay = today
+            }
             // Every 2 minutes (and at once on stepping away), so the merged day stays current everywhere.
-            if (force || corrected || nowSec - lastReportTs >= 120) { uploadReport(c, uid, LocalDate.now(zone)); lastReportTs = nowSec }
+            if (force || corrected || nowSec - lastReportTs >= 120) { uploadReport(c, uid, today); lastReportTs = nowSec }
             if (force || nowSec - lastHeatTs >= 600) { uploadHeat(c, uid); lastHeatTs = nowSec }
             settingsSync?.run(c, uid)
             runCatching { CategoryMerge.runOnce(c, uid, prefs) }
@@ -204,16 +212,17 @@ class CloudSync(
      * for the titles only you can read).
      */
     private fun uploadReport(c: CloudClient, uid: String, date: LocalDate) {
-        val r = reports.daily(date)
+        val r = reports.daily(date); val sites = reports.siteTimes(date)
         val payload = reportPayload(r, System.currentTimeMillis(), titles = partnerSeesTitles).let { p ->
             val (am, pm) = halves(date)
             val withHalves = if (am == null && pm == null) p else JsonObject(p + ("halves" to buildJsonObject { am?.let { put("morning", it) }; pm?.let { put("afternoon", it) } }))
-            JsonObject(withHalves + ("device" to deviceJson()))
+            JsonObject(withHalves + ("device" to deviceJson()) + ("sites" to siteTimesJson(sites)))
         }
         c.write("users/$uid/deviceReports", "${date}_${deviceId()}", payload)
         c.write("users/$uid/deviceReportItems", "${date}_${deviceId()}", buildJsonObject {
             put("date", date.toString()); put("device", deviceJson())
             put("topSites", sitesJson(r.topSubjects, titles = true)); put("updatedAt", System.currentTimeMillis())
+            put("sites", siteTimesJson(sites))
             put("refs", refsJson(r))
         })
     }
@@ -277,6 +286,13 @@ class CloudSync(
 
     private fun deviceJson() = buildJsonObject { put("id", deviceId()); put("kind", "mac"); put("name", hostName()) }
     private fun hostName(): String = runCatching { java.net.InetAddress.getLocalHost().hostName.removeSuffix(".local") }.getOrDefault("Mac")
+
+    /** Whole-day time per app or site and level, for the daily report (names only, never page titles). */
+    fun siteTimesJson(sites: List<dev.ontask.report.SiteTime>): JsonArray = buildJsonArray {
+        sites.groupBy { it.level }.values.flatMap { it.take(40) }.forEach { s ->
+            add(buildJsonObject { put("name", s.name); put("level", s.level.name); put("category", s.category.label); put("categoryId", s.category.name); put("seconds", s.seconds) })
+        }
+    }
 
     /**
      * "Where the time went" rows. With [titles], pages and videos on Varies sites are their own rows (with the key the

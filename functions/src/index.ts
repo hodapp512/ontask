@@ -6,7 +6,7 @@ import { defineSecret } from "firebase-functions/params";
 import { randomBytes } from "node:crypto";
 import { deliverToPartner, releaseDeferred, routeEvent, takeQueuedAlerts, type Link } from "./deliver";
 import { firstName } from "./logic/messages";
-import { autoSendLine, fmtDate, ownParts, partnerParts, reportDue, reportHtml, reportText, type CheckinDoc, type PlanTask, type ReportDoc } from "./logic/report";
+import { autoSendLine, ownParts, ownSubject, partnerParts, reportDue, reportHtml, reportText, type CheckinDoc, type PlanTask, type ReportDoc } from "./logic/report";
 import { bedtimeNight, bedtimePushDue, checkinState, habitsDue, isWorkDay } from "./logic/schedule";
 import { mergeDay, mergeHeat, type DayParts, type DeviceItems, type DeviceReport } from "./logic/merge";
 import { judge, type Cat } from "./logic/judge";
@@ -269,34 +269,42 @@ async function dailyReportSweep(uid: string, s: ScheduleDoc, now: Date, date: st
   if (!reportDue(s, now, lastActive || undefined)) return;
   await db.doc(`users/${uid}/sweepState/${date}`).set({ reportSent: true, reportSentAt: now.getTime() }, { merge: true });
 
-  const [userSnap, rep, items, chk, planSnap] = await Promise.all([
-    db.doc(`users/${uid}`).get(), db.doc(`users/${uid}/reports/${date}`).get(), db.doc(`users/${uid}/reportItems/${date}`).get(), db.doc(`users/${uid}/checkins/${date}`).get(),
-    db.doc(`users/${uid}/plans/${date}`).get(),
-  ]);
+  const [userSnap, day] = await Promise.all([db.doc(`users/${uid}`).get(), loadDay(uid, date)]);
   const name = (userSnap.get("displayName") as string | undefined) ?? "Your friend";
   const first = firstName(name);
-  const report = rep.data() as ReportDoc | undefined;
-  // The plan as tasks checked off (plans/{date}); the check-in's plain text is only a fallback.
-  const checkin = { ...(chk.data() as CheckinDoc | undefined), planItems: planSnap.get("items") as PlanTask[] | undefined } as CheckinDoc;
-  const link = `${WEB_URL}/#/`;
 
   const links = await db.collection("links").where("trackedUid", "==", uid).where("status", "==", "active").get();
   const alsoToday: string[] = [];
   for (const l of links.docs) {
     const extra = await takeQueuedAlerts(db, l.id, s.tz);
     extra.forEach((e) => { if (!alsoToday.includes(e)) alsoToday.push(e); });
-    const parts = { ...partnerParts(first), report, checkin, alsoToday: extra, link: `${WEB_URL}/#/person/${encodeURIComponent(l.id)}` };
+    const parts = { ...partnerParts(first), report: day.report, checkin: day.checkin, alsoToday: extra, categories: s.categories, link: `${WEB_URL}/#/person/${encodeURIComponent(l.id)}` };
     await deliverToPartner(db, senders, l.id, l.data() as Link, name, "checkin", reportText(parts), now, { html: reportHtml(parts), date });
   }
-  if (s.reportEmail !== false) {
-    const email = await admin.auth().getUser(uid).then((u) => u.email).catch(() => undefined);
-    if (email) {
-      // Yours has the titled rows (only you can read them).
-      const mine = { ...ownParts, report: { ...report, topSites: (items.get("topSites") as ReportDoc["topSites"]) ?? report?.topSites }, checkin, alsoToday, link, autoSends: (state.autoSends as string[] | undefined) ?? [] };
-      const r = await senders.email(email, `Your day: ${fmtDate(date)}`, reportText(mine), reportHtml(mine));
-      if (!r.ok) console.warn(`report email to ${uid} failed: ${r.detail}`);
-    }
-  }
+  if (s.reportEmail !== false) await emailOwnReport(uid, s, date, day, alsoToday, (state.autoSends as string[] | undefined) ?? []);
+}
+
+/** What a day's report is made of: the shared report, your private copy (titles) and the check-in with the plan. */
+async function loadDay(uid: string, date: string) {
+  const [rep, items, chk, planSnap] = await Promise.all([
+    db.doc(`users/${uid}/reports/${date}`).get(), db.doc(`users/${uid}/reportItems/${date}`).get(), db.doc(`users/${uid}/checkins/${date}`).get(), db.doc(`users/${uid}/plans/${date}`).get(),
+  ]);
+  const report = rep.data() as ReportDoc | undefined;
+  // Yours has the titled rows (only you can read them).
+  const topSites = items.get("topSites") as ReportDoc["topSites"], sites = items.get("sites") as ReportDoc["sites"];
+  const ownReport: ReportDoc = topSites || sites ? { ...report, topSites: topSites ?? report?.topSites, sites } : { ...report };
+  // The plan as tasks checked off (plans/{date}); the check-in's plain text is only a fallback.
+  const checkin = { ...(chk.data() as CheckinDoc | undefined), planItems: planSnap.get("items") as PlanTask[] | undefined } as CheckinDoc;
+  return { report, ownReport, checkin };
+}
+
+/** Your own copy of the daily report, to your sign-in address. */
+async function emailOwnReport(uid: string, s: ScheduleDoc, date: string, day: Awaited<ReturnType<typeof loadDay>>, alsoToday: string[], autoSends: string[]) {
+  const email = await admin.auth().getUser(uid).then((u) => u.email).catch(() => undefined);
+  if (!email) return;
+  const mine = { ...ownParts, report: day.ownReport, checkin: day.checkin, alsoToday, categories: s.categories, link: `${WEB_URL}/#/`, autoSends };
+  const r = await senders.email(email, ownSubject(date), reportText(mine), reportHtml(mine));
+  if (!r.ok) console.warn(`report email to ${uid} failed: ${r.detail}`);
 }
 
 // ---- Weekly model recommendation (Gemini + Google Search grounding) -------------------------------------------

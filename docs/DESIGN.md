@@ -249,7 +249,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
 - **Daily report**, every day: after work ends (6 PM on days off), once you've been inactive for 30 minutes, 8 PM at
   the latest. Decided on the server from the Mac's "last active" time. To each partner over their "Daily report"
   channel (titles per your setting), and to you by email (with titles; on by default). Includes totals, longest
-  focused sessions, where the time went, the plan ("2 of 4 done"; finished tasks struck through by email and on the
+  focused sessions, where the time went (grouped under Focused, Neutral and Wasted), the plan ("2 of 4 done"; finished tasks struck through by email and on the
   partner's web view, ✓ in texts), the check-in or "No reflection today", alerts held back by the cap,
   and a link to the full day. Your own copy also lists messages OnTask sent your partner by itself.
   - If the user has already left the computer, wait for return or prompt on the phone in the evening.

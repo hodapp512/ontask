@@ -4,6 +4,8 @@
  */
 
 type Levels = Record<string, number>;
+/** Whole-day time on an app or site at one level (from the Mac), or a plain [topSites] row (no level) from a device that doesn't send these. */
+export interface SiteTime { name: string; level?: string; category?: string; categoryId?: string; seconds: number; itemKey?: string; title?: string }
 export interface DeviceReport {
   device?: { id: string; kind: string; name?: string };
   date: string;
@@ -16,6 +18,7 @@ export interface DeviceReport {
   distractionEvents?: number;
   worstHour?: { hour: number; wastedSec: number };
   topSites?: { name: string; category?: string; categoryId?: string; seconds: number; itemKey?: string; title?: string }[];
+  sites?: SiteTime[];
   halves?: { morning?: number; afternoon?: number };
   updatedAt?: number;
   [k: string]: unknown;
@@ -79,6 +82,15 @@ export function trimSites(sites: Site[], byName: Record<string, number>, total: 
   return out.filter((s) => s.seconds >= 10);
 }
 
+/** Takes the overlapped seconds of each level out of that level's sites, in proportion. */
+export function trimSiteTimes(sites: SiteTime[], removed: Levels, totals: Levels = {}): SiteTime[] {
+  return sites.map((s) => {
+    const total = totals[s.level ?? ""] ?? 0;
+    const f = total > 0 ? Math.max(0, 1 - (removed[s.level ?? ""] ?? 0) / total) : 1;
+    return { ...s, seconds: Math.round(s.seconds * f) };
+  }).filter((s) => s.seconds >= 10);
+}
+
 /** What the Mac's time cut by the phone takes off a day's heat numbers (as negative parts), work hours split by share. */
 export function overlapParts(removed: Record<string, number>, macTotals: Levels = {}, macWork: Levels = {}): DayParts {
   const share = (k: string) => (macTotals[k] ? (macWork[k] ?? 0) / macTotals[k] : 0);
@@ -102,10 +114,11 @@ export function mergeReports(parts: DeviceReport[]): DeviceReport | null {
   const clipped = new Map<DeviceReport, Seg[]>();
   const removed: Record<string, number> = {};
   const trimmed = new Map<DeviceReport, Site[]>();
+  const removedOf = new Map<DeviceReport, Levels>();
   for (const p of sorted) {
     if (p.device?.kind && p.device.kind !== "mac") continue;
     const r = clipToPhone(p.timeline ?? [], phoneSegs);
-    clipped.set(p, r.pieces);
+    clipped.set(p, r.pieces); removedOf.set(p, r.removed);
     for (const [k, v] of Object.entries(r.removed)) removed[k] = (removed[k] ?? 0) + v;
     trimmed.set(p, trimSites(p.topSites ?? [], r.removedByName, Object.values(r.removed).reduce((a, b) => a + b, 0)));
   }
@@ -117,6 +130,7 @@ export function mergeReports(parts: DeviceReport[]): DeviceReport | null {
   }
   const worst = sorted.map((p) => p.worstHour).filter((w): w is NonNullable<typeof w> => !!w).sort((a, b) => b.wastedSec - a.wastedSec)[0];
   const { device: _d, ...rest } = base;
+  const siteTimes = sorted.some((p) => p.sites) ? sorted.flatMap((p) => (p.sites ? trimSiteTimes(p.sites, removedOf.get(p) ?? {}, p.totals) : trimmed.get(p) ?? p.topSites ?? [])) : null;
   return {
     ...rest,
     totals: subtract(sorted.reduce((t, p) => add(t, p.totals), {} as Levels), removed),
@@ -130,6 +144,7 @@ export function mergeReports(parts: DeviceReport[]): DeviceReport | null {
     distractionEvents: sorted.reduce((n, p) => n + (p.distractionEvents ?? 0), 0),
     ...(worst ? { worstHour: worst } : {}),
     topSites: [...sites.values()].sort((a, b) => b.seconds - a.seconds).slice(0, 20),
+    ...(siteTimes ? { sites: siteTimes } : {}),
     devices: sorted.map((p) => p.device?.kind ?? "mac"),
     updatedAt: Math.max(...sorted.map((p) => p.updatedAt ?? 0)),
   };
@@ -177,27 +192,30 @@ export function mergeHeat(devices: Record<string, DayParts>[], today: string, wo
 }
 
 /** A device's private copy: titled rows and what each timeline name refers to (for changing its category). */
-export interface DeviceItems { date: string; device?: { id: string; kind: string }; topSites?: Site[]; refs?: Record<string, { subject: string; itemKey?: string; title?: string; categoryId?: string; device?: string }> }
+export interface DeviceItems { date: string; device?: { id: string; kind: string }; topSites?: Site[]; sites?: SiteTime[]; refs?: Record<string, { subject: string; itemKey?: string; title?: string; categoryId?: string; device?: string }> }
 
 /**
  * The whole day from every device: the shared report, the private copy (titled rows, trimmed of overlap the same
  * way, plus the merged refs) and the negative heat parts for the overlap.
  */
-export function mergeDay(reports: DeviceReport[], items: DeviceItems[]): { report: DeviceReport | null; items: { topSites: Site[]; refs: Record<string, unknown> }; overlap: DayParts | null } {
+export function mergeDay(reports: DeviceReport[], items: DeviceItems[]): { report: DeviceReport | null; items: { topSites: Site[]; sites?: SiteTime[]; refs: Record<string, unknown> }; overlap: DayParts | null } {
   const report = mergeReports(reports);
   const phoneSegs = reports.filter((p) => p.device?.kind && p.device.kind !== "mac").flatMap((p) => (p.timeline ?? []).filter((x) => x.k !== "A"));
   const removed: Record<string, number> = {};
   const sites = new Map<string, Site>();
+  const siteTimes: SiteTime[] = [];
   let macTotals: Levels = {}, macWork: Levels = {};
   for (const it of items) {
     const rep = reports.find((r) => r.device?.id === it.device?.id);
-    let rows = it.topSites ?? [];
+    let rows = it.topSites ?? [], own = it.sites;
     if (rep && (!rep.device?.kind || rep.device.kind === "mac")) {
       const r = clipToPhone(rep.timeline ?? [], phoneSegs);
       for (const [k, v] of Object.entries(r.removed)) removed[k] = (removed[k] ?? 0) + v;
       rows = trimSites(rows, r.removedByName, Object.values(r.removed).reduce((a, b) => a + b, 0));
+      own = own && trimSiteTimes(own, r.removed, rep.totals);
       macTotals = add(macTotals, rep.totals); macWork = add(macWork, rep.workTotals);
     }
+    siteTimes.push(...(own ?? rows));
     for (const s of rows) {
       const key = `${s.itemKey ?? s.name}\u0001${s.categoryId ?? s.category ?? ""}`;
       const cur = sites.get(key);
@@ -206,5 +224,5 @@ export function mergeDay(reports: DeviceReport[], items: DeviceItems[]): { repor
   }
   const refs = Object.assign({}, ...items.map((it) => Object.fromEntries(Object.entries(it.refs ?? {}).map(([n, r]) => [n, { ...r, device: it.device?.kind ?? "mac" }]))));
   const any = Object.values(removed).some((v) => v > 0);
-  return { report, items: { topSites: [...sites.values()].sort((a, b) => b.seconds - a.seconds).slice(0, 20), refs }, overlap: any ? overlapParts(removed, macTotals, macWork) : null };
+  return { report, items: { topSites: [...sites.values()].sort((a, b) => b.seconds - a.seconds).slice(0, 20), ...(items.some((it) => it.sites) ? { sites: siteTimes } : {}), refs }, overlap: any ? overlapParts(removed, macTotals, macWork) : null };
 }

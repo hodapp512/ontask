@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { partnerMessage, textBeltSafe, withClose } from "../src/logic/messages";
 import { decide, driftAllowed, halfDayStart, inQuietHours, localParts } from "../src/logic/routing";
 import { bedtimeNight, bedtimePushDue, checkinState, habitsDue } from "../src/logic/schedule";
-import { autoSendLine, fmtDate, ownParts, partnerParts, reportDue, reportHtml, reportText } from "../src/logic/report";
+import { autoSendLine, fmtDate, ownParts, partnerParts, reportDue, reportHtml, reportText, sitesByLevel, ownSubject } from "../src/logic/report";
 import { buildPrompt, ollamaLibraryUrl, parseCandidates, validateCandidates } from "../src/logic/modelrec";
 import { DEFAULT_PARTNER_PREFS, type PartnerPrefs, type ScheduleDoc } from "../src/logic/types";
 
@@ -121,7 +121,7 @@ describe("daily report", () => {
     expect(reportDue(s, sat("19:59"), sat("19:58").getTime())).toBe(false);
     expect(reportDue(s, sat("20:00"), sat("19:59").getTime())).toBe(true);    // still active at 8 PM
   });
-  const report = { totals: { DEEP: 3 * 3600, MIXED: 3600, WASTED: 1800 }, deepSessions: [{ a: 0, b: 40 * 60 }, { a: 0, b: 90 * 60 }], topSites: [{ name: "IntelliJ IDEA", category: "Work", seconds: 7200 }] };
+  const report = { totals: { DEEP: 3 * 3600, MIXED: 3600, WASTED: 1800 }, deepSessions: [{ a: 0, b: 40 * 60 }, { a: 0, b: 90 * 60 }], topSites: [{ name: "IntelliJ IDEA", category: "Work", categoryId: "CORE_WORK", seconds: 7200 }] };
   it("says how the day went, with the check-in or without", () => {
     const t = reportText({ ...partnerParts("Sam"), report, checkin: { evening: true, plan: "Ship the report", feeling: "🙂 Okay", note: "Long day" }, alsoToday: ["Sam unblocked x.com (3:10 PM)"], link: "https://x/#/" });
     expect(t).toContain("Here is Sam's day.");
@@ -144,6 +144,42 @@ describe("daily report", () => {
     expect(t).toContain("Should have: Tests");
     expect(t).toContain("In the way: Distracted, Low energy");
     expect(reportHtml(p)).toContain("Midday check-in");
+  });
+  it("groups where the time went by focused, neutral and wasted", () => {
+    const topSites = [
+      { name: "IntelliJ IDEA", category: "Work", categoryId: "CORE_WORK", seconds: 7200 },
+      { name: "Piano", category: "Practice", categoryId: "c_1", seconds: 3000 },
+      { name: "youtube.com", category: "Varies", categoryId: "VARIABLE", seconds: 2400 },
+      { name: "reddit.com", category: "Social", categoryId: "ENTERTAINMENT", seconds: 1200 },
+      { name: "Gone", category: "Deleted one", categoryId: "c_9", seconds: 600 },
+    ];
+    const categories = [{ id: "c_1", label: "Practice", level: "DEEP" }, { id: "VARIABLE", label: "Varies", level: "MIXED", variable: true }];
+    const p = { ...ownParts, report: { ...report, topSites }, categories, link: "l" };
+    expect(reportText(p)).toContain("Where the time went:\nFocused: IntelliJ IDEA 2h, Piano 50m\nNeutral: youtube.com 40m, Gone 10m\nWasted: reddit.com 20m");
+    const [focused, neutral, wasted] = sitesByLevel(p, 1);
+    expect(focused).toMatchObject({ label: "Focused", total: 3 * 3600, rest: 3600 });
+    expect([neutral.rows[0].name, wasted.rest]).toEqual(["youtube.com", 600]);
+    const h = reportHtml(p);
+    expect(h.indexOf("reddit.com")).toBeGreaterThan(h.indexOf("<b>Wasted</b>"));
+    expect(h).toContain("Everything else");
+    // What you re-levelled wins over the built-in default.
+    expect(sitesByLevel({ ...p, categories: [{ id: "ENTERTAINMENT", label: "Social", level: "MIXED" }] }, 5).find((g) => g.key === "WASTED")!.rows).toEqual([]);
+    expect(sitesByLevel({ ...ownParts, link: "l" }, 5)).toEqual([]);
+  });
+  it("shows a site once per level, never its page names, and drops small items from long lists", () => {
+    const yt = (page: string, categoryId: string, seconds: number) => ({ name: `YouTube: ${page}`, itemKey: page, category: "x", categoryId, seconds });
+    const topSites = [yt("Cats", "ENTERTAINMENT", 1500), yt("Learning Java", "CORE_WORK", 1200), yt("feed", "ENTERTAINMENT", 600), { name: "youtube.com", categoryId: "ENTERTAINMENT", seconds: 300 }];
+    const p = { ...ownParts, report: { ...report, topSites }, link: "l" };
+    expect(reportText(p)).toContain("Focused: YouTube 20m\nWasted: YouTube 40m");
+    expect(reportHtml(p)).not.toMatch(/Cats|feed|Learning Java/);
+    // The Mac's whole-day totals win: they include pages too short for topSites, and carry their own level.
+    const sites = [{ name: "YouTube", level: "WASTED", categoryId: "OTHER", seconds: 1200 }, ...Array.from({ length: 8 }, (_, i) => ({ name: `App ${i}`, level: "WASTED", seconds: 60 * (i + 1) }))];
+    const g = sitesByLevel({ ...p, report: { ...p.report, sites } }).find((x) => x.key === "WASTED")!;
+    expect(g.rows.map((r) => r.name)).toEqual(["YouTube", "App 7", "App 6", "App 5", "App 4"]);
+    const names = (mins: number[]) => sitesByLevel({ ...p, report: { ...p.report, sites: mins.map((m) => ({ name: `${m}`, level: "DEEP", seconds: m * 60 })) } })[0].rows.map((r) => r.name);
+    expect(names([60, 9, 4, 2])).toEqual(["60", "9", "4"]);                                          // short: small ones stay
+    expect(names([60, 50, 40, 30, 20, 15, 10, 9, 4])).toEqual(["60", "50", "40", "30", "20", "15", "10"]); // long: 10 minutes and up
+    expect(ownSubject("2026-11-01")).toBe("OnTask · Your day: Nov 1, 2026");
   });
   it("writes dates like Nov 1, 2026", () => expect(fmtDate("2026-11-01")).toBe("Nov 1, 2026"));
   it("escapes what people typed in the email", () => {
