@@ -72,7 +72,7 @@ fun HeatMapCard(app: App, today: LocalDate, version: Int, onPick: (LocalDate) ->
             val mine = app.reports.days(first, today)
             (mine.keys + other.keys).associateWith { d ->
                 val a = mine[d]; val b = other[d]
-                if (a == null) b!! else if (b == null) a else DayStat(a.deep + b.deep, a.active + b.active, a.workDeep + b.workDeep, a.workActive + b.workActive, a.offWasted + b.offWasted, a.offActive + b.offActive)
+                if (a == null) b!! else if (b == null) a else a + b
             }
         }
     }

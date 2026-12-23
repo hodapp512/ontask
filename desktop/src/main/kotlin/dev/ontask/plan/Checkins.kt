@@ -50,10 +50,11 @@ object CheckinDraft {
     /** First line the partner reads before the message; the server adds it when delivering. */
     fun intro(fullName: String?): String? = fullName?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { "Here is $it's end of work day review." }
 
+    /** Focused %, or null with under 10 minutes focused and wasted together. */
     fun deepShare(r: DailyReport?): Int? {
         r ?: return null
-        val denom = Level.entries.filter { it != Level.AWAY }.sumOf { r.totalsAll[it] ?: 0 }
-        return if (denom < 600) null else ((r.totalsAll[Level.DEEP] ?: 0) * 100 / denom).toInt()
+        val deep = r.totalsAll[Level.DEEP] ?: 0; val wasted = r.totalsAll[Level.WASTED] ?: 0
+        return if (deep + wasted < 600) null else dev.ontask.report.focusedPct(deep, wasted)
     }
 
     private fun dur(sec: Long) = if (sec >= 3600) "${sec / 3600}h ${sec % 3600 / 60}m" else "${sec / 60}m"

@@ -26,7 +26,7 @@ object Uploader {
         Cloud.db.document("users/$uid/deviceReportItems/${date}_$deviceId").set(mapOf("date" to date, "device" to device, "topSites" to sites(segs, titles = true), "refs" to refs(segs), "updatedAt" to now))
         Cloud.db.document("users/$uid/deviceHeat/$deviceId").set(mapOf(
             "device" to device, "updatedAt" to now,
-            "days" to log.heat.mapValues { (_, p) -> mapOf("deep" to p.deep, "active" to p.active, "workDeep" to p.workDeep, "workActive" to p.workActive, "offWasted" to p.offWasted, "offActive" to p.offActive) },
+            "days" to log.heat.mapValues { (_, p) -> mapOf("deep" to p.deep, "active" to p.active, "workDeep" to p.workDeep, "workActive" to p.workActive, "offWasted" to p.offWasted, "offActive" to p.offActive) + (p.wasted?.let { mapOf("wasted" to it) } ?: emptyMap()) },
         ))
     }
 

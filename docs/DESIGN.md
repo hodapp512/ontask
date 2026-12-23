@@ -59,6 +59,7 @@ This file describes how OnTask works now. **Why** each choice was made, and what
 - At 20% battery, ask whether to switch to metadata-only.
 
 ### Levels & categories
+- **Focused %** is focused ÷ (focused + wasted); neutral time is shown but doesn't count.
 - **Levels:** Focused / **Neutral** (stored as MIXED; called Mixed before Nov 3, 2026) / Wasted, plus **Away**
   (excluded from ratios).
 - **Categories are editable data** (rename, change level, add, delete → history re-sorted). Defaults:

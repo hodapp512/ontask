@@ -20,6 +20,11 @@ class HeatTest {
         assertEquals(6720.0, DayStat(2 * h, 3 * h, 0, 0, h, 3 * h).effectiveSec.toDouble(), 1.0) // 1h 52m
     }
 
+    @Test fun theDaysShareLeavesNeutralOut() {
+        val d = DayStat(h, 3 * h, h, 3 * h, 0, 0, wasted = h)
+        assertEquals(50, d.pct); assertEquals(25, (d + DayStat(0, 2 * h, 0, 0, 2 * h, 2 * h)).pct)
+    }
+
     @Test fun shadesStepEveryHourAndAHalf() {
         fun lvl(hours: Double) = Heat.level(DayStat((hours * h).toLong(), (hours * h).toLong(), (hours * h).toLong(), (hours * h).toLong(), 0, 0))
         assertEquals(0, Heat.level(null)); assertEquals(1, lvl(0.5)); assertEquals(2, lvl(1.0)); assertEquals(2, lvl(2.4))

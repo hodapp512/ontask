@@ -20,9 +20,9 @@ data class Seg(
     val title: String? = null, val item: String? = null, var cat: String, var level: String, val work: Boolean,
 )
 
-/** The day's numbers for the heat map (all additive across devices). */
+/** The day's numbers for the heat map (all additive across devices). [wasted] is null for days counted before it was added. */
 @Serializable
-data class Parts(var deep: Long = 0, var active: Long = 0, var workDeep: Long = 0, var workActive: Long = 0, var offWasted: Long = 0, var offActive: Long = 0)
+data class Parts(var deep: Long = 0, var active: Long = 0, var workDeep: Long = 0, var workActive: Long = 0, var offWasted: Long = 0, var offActive: Long = 0, var wasted: Long? = null)
 
 /**
  * Today's phone use, kept in a small file per day (raw activity never leaves the phone; only the day report does),
@@ -35,6 +35,8 @@ class DayLog(ctx: Context, private val zone: ZoneId = ZoneId.systemDefault()) {
     var date: LocalDate = LocalDate.now(zone); private set
     val segs: MutableList<Seg> = load(date)
     val heat: MutableMap<String, Parts> = runCatching { json.decodeFromString<Map<String, Parts>>(heatFile.readText()).toMutableMap() }.getOrDefault(mutableMapOf())
+
+    init { heat.forEach { (d, p) -> if (p.wasted == null) load(LocalDate.parse(d)).takeIf { it.isNotEmpty() }?.let { p.wasted = partsOf(it).wasted } } }
 
     private fun file(d: LocalDate) = File(dir, "$d.json")
     private fun load(d: LocalDate): MutableList<Seg> = runCatching { json.decodeFromString<List<Seg>>(file(d).readText()).toMutableList() }.getOrDefault(mutableListOf())
@@ -52,6 +54,7 @@ class DayLog(ctx: Context, private val zone: ZoneId = ZoneId.systemDefault()) {
         val p = heat.getOrPut(today.toString()) { Parts() }
         p.active += sec
         if (level == Level.DEEP) p.deep += sec
+        p.wasted = (p.wasted ?: 0) + if (level == Level.WASTED) sec else 0
         if (work) { p.workActive += sec; if (level == Level.DEEP) p.workDeep += sec }
         else { p.offActive += sec; if (level == Level.WASTED) p.offWasted += sec }
     }
@@ -60,13 +63,7 @@ class DayLog(ctx: Context, private val zone: ZoneId = ZoneId.systemDefault()) {
     @Synchronized
     fun recategorize(match: (Seg) -> Boolean, cat: Category) {
         segs.filter(match).forEach { it.cat = cat.name; it.level = cat.level.name }
-        val p = Parts()
-        segs.forEach { s ->
-            val sec = s.end - s.start; val l = Level.valueOf(s.level)
-            p.active += sec; if (l == Level.DEEP) p.deep += sec
-            if (s.work) { p.workActive += sec; if (l == Level.DEEP) p.workDeep += sec } else { p.offActive += sec; if (l == Level.WASTED) p.offWasted += sec }
-        }
-        heat[date.toString()] = p
+        heat[date.toString()] = partsOf(segs)
     }
 
     /** An earlier day's stretches (today's are [snapshot]). */
@@ -92,10 +89,10 @@ class DayLog(ctx: Context, private val zone: ZoneId = ZoneId.systemDefault()) {
         return todayChanged to past
     }
 
-    private fun partsOf(day: List<Seg>) = Parts().also { p ->
+    private fun partsOf(day: List<Seg>) = Parts(wasted = 0).also { p ->
         day.forEach { s ->
             val sec = s.end - s.start; val l = Level.valueOf(s.level)
-            p.active += sec; if (l == Level.DEEP) p.deep += sec
+            p.active += sec; if (l == Level.DEEP) p.deep += sec; if (l == Level.WASTED) p.wasted = (p.wasted ?: 0) + sec
             if (s.work) { p.workActive += sec; if (l == Level.DEEP) p.workDeep += sec } else { p.offActive += sec; if (l == Level.WASTED) p.offWasted += sec }
         }
     }

@@ -4,17 +4,27 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
+/** Focused % everywhere: focused out of focused + wasted. Neutral time is shown but never counts. Null with neither. */
+fun focusedPct(focusedSec: Long, wastedSec: Long): Int? =
+    if (focusedSec + wastedSec > 0) (focusedSec * 100 / (focusedSec + wastedSec)).toInt() else null
+
 /**
- * One day for the year heat map: screen time split by work hours. [deep]/[active] are the whole day; work-hours and
+ * One day for the year heat map: screen time split by work hours. [deep]/[active]/[wasted] are the whole day; work-hours and
  * off-hours parts feed the two factors of [effectiveSec].
  */
 data class DayStat(
     val deep: Long, val active: Long,
     val workDeep: Long, val workActive: Long,
     val offWasted: Long, val offActive: Long,
+    val wasted: Long = offWasted,
 ) {
-    /** Share of the day's screen time that was focused (the tooltip's %). */
-    val pct: Int get() = if (active > 0) (deep * 100 / active).toInt() else 0
+    /** The tooltip's focused % (see [focusedPct]). */
+    val pct: Int get() = focusedPct(deep, wasted.coerceAtLeast(0)) ?: 0
+
+    operator fun plus(o: DayStat) = DayStat(
+        deep + o.deep, active + o.active, workDeep + o.workDeep, workActive + o.workActive,
+        offWasted + o.offWasted, offActive + o.offActive, wasted + o.wasted,
+    )
 
     /**
      * Effective focus: focused time (whole day, so evening work counts) × (0.5 + 0.5 × work-hours focused %) ×

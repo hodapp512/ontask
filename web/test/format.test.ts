@@ -4,7 +4,8 @@ import { deepShare, fmtDuration, timelineSvg, todayKey, ago, firstName, greeting
 describe("format", () => {
   it("formats durations", () => { expect(fmtDuration(45)).toBe("45s"); expect(fmtDuration(300)).toBe("5m"); expect(fmtDuration(5400)).toBe("1h 30m"); });
   it("computes deep share excluding away and ignoring tiny samples", () => {
-    expect(deepShare({ DEEP: 7200, MIXED: 1800, WASTED: 1800, AWAY: 9999 })).toBe(67);
+    expect(deepShare({ DEEP: 7200, MIXED: 1800, WASTED: 1800, AWAY: 9999 })).toBe(80);
+    expect(deepShare({ DEEP: 3600, MIXED: 3600, WASTED: 3600 })).toBe(50);
     expect(deepShare({ DEEP: 60 })).toBeNull();
   });
   it("draws the timeline", () => {

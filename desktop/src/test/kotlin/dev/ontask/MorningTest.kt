@@ -36,6 +36,13 @@ class MorningTest {
         assertTrue(!withBreak.struggling)
     }
 
+    @Test fun neutralDoesntCountInTheShare() {
+        val d = day(run(0, 60, Level.DEEP), run(60, 120, Level.MIXED), run(120, 180, Level.WASTED))
+        assertEquals(50, morning(d, 180 * 60).pct); assertEquals(50, halves(d, 180 * 60).first)
+        // A purely neutral morning has nothing to judge.
+        assertTrue(!morning(day(run(0, 60, Level.MIXED)), 60 * 60).struggling)
+    }
+
     @Test fun halvesSplitAtLunch() {
         val (am, pm) = halves(day(run(0, 60, Level.DEEP), run(60, 120, Level.WASTED), run(120, 180, Level.WASTED), run(180, 240, Level.DEEP)), 120 * 60, 180 * 60)
         assertEquals(50, am); assertEquals(100, pm)

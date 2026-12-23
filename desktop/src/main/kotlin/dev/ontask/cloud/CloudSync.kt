@@ -256,8 +256,10 @@ class CloudSync(
         c.list("users/$uid/deviceHeat").filter { it.first != me }.forEach { (_, doc) ->
             (doc["days"] as? JsonObject)?.forEach { (d, v) ->
                 val o = v.jsonObject; fun n(k: String) = o[k]?.jsonPrimitive?.longOrNull ?: 0
-                val day = LocalDate.parse(d); val add = dev.ontask.report.DayStat(n("deep"), n("active"), n("workDeep"), n("workActive"), n("offWasted"), n("offActive"))
-                sum[day] = sum[day]?.let { a -> dev.ontask.report.DayStat(a.deep + add.deep, a.active + add.active, a.workDeep + add.workDeep, a.workActive + add.workActive, a.offWasted + add.offWasted, a.offActive + add.offActive) } ?: add
+                val day = LocalDate.parse(d); val add = dev.ontask.report.DayStat(n("deep"), n("active"), n("workDeep"), n("workActive"), n("offWasted"), n("offActive"),
+                    // Not sent by older phone builds: at least the off-hours part is known.
+                    if ("wasted" in o) n("wasted") else n("offWasted"))
+                sum[day] = sum[day]?.plus(add) ?: add
             }
         }
         heatCache = System.currentTimeMillis() to sum
@@ -370,7 +372,7 @@ class CloudSync(
             days.filterValues { it.active > 0 }.toSortedMap().forEach { (d, s) ->
                 put(d.toString(), buildJsonObject {
                     put("deep", s.deep); put("active", s.active); put("workDeep", s.workDeep); put("workActive", s.workActive)
-                    put("offWasted", s.offWasted); put("offActive", s.offActive)
+                    put("offWasted", s.offWasted); put("offActive", s.offActive); put("wasted", s.wasted)
                 })
             }
         })

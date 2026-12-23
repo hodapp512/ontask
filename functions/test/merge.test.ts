@@ -71,6 +71,15 @@ describe("overlaps between the Mac and the phone", () => {
 });
 
 import { mergeDay, trimSites } from "../src/logic/merge";
+describe("heat map focused %", () => {
+  it("leaves neutral out, across devices", () => {
+    const mac = { deep: H, active: 3 * H, workDeep: H, workActive: 3 * H, offWasted: 0, offActive: 0, wasted: H };
+    const old = { deep: 0, active: 2 * H, workDeep: 0, workActive: 0, offWasted: 2 * H, offActive: 2 * H }; // no `wasted`
+    expect(mergeHeat([{ d: mac }], "2026-11-02", () => false).days.d.p).toBe(50);
+    expect(mergeHeat([{ d: mac }, { d: old }], "2026-11-02", () => false).days.d.p).toBe(25);
+  });
+});
+
 describe("overlap in sites and the heat map", () => {
   it("takes overlap from the matching row, the rest proportionally", () => {
     const sites = [{ name: "Claude", seconds: 600 }, { name: "Slack", seconds: 300 }];
@@ -85,7 +94,7 @@ describe("overlap in sites and the heat map", () => {
     ]);
     expect(m.items.topSites.map((s) => [s.name, s.seconds])).toEqual([["Claude", 360], ["Instagram", 180]]);
     expect(m.items.refs).toMatchObject({ Claude: { device: "mac" }, Instagram: { device: "phone", categoryId: "ENTERTAINMENT" } });
-    expect(m.overlap).toEqual({ deep: -180, active: -180, workDeep: -180, workActive: -180, offWasted: -0, offActive: -0 });
+    expect(m.overlap).toEqual({ deep: -180, active: -180, workDeep: -180, workActive: -180, offWasted: -0, offActive: -0, wasted: -0 });
     expect(m.report!.topSites!.find((s) => s.name === "Claude")!.seconds).toBe(360);
   });
   it("carries the Mac's per-site totals, trimmed per level, next to a phone that only sends rows", () => {

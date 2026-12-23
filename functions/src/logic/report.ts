@@ -139,6 +139,12 @@ function sitesColumns(groups: LevelGroup[]): string {
     ${g.rows.map((s) => item(s.name, s.seconds, "#123")).join("")}${g.rest >= 60 ? item("Everything else", g.rest, "#889") : ""}</td>`).join("")}</tr></table>`;
 }
 
+/** Focused out of focused + wasted: neutral time is shown but doesn't count. With neither, just the time. */
+function focusedLine(t: Record<string, number | undefined>): string {
+  const deep = t.DEEP ?? 0, judged = deep + (t.WASTED ?? 0);
+  return judged > 0 ? `${Math.round((deep / judged) * 100)}% focused` : `${fmtDuration(deep)} focused`;
+}
+
 function facts(p: ReportParts) {
   const t = p.report?.totals ?? {};
   const active = LEVELS.reduce((n, [k]) => n + (t[k] ?? 0), 0);
@@ -152,8 +158,7 @@ export function reportText(p: ReportParts): string {
   const lines: string[] = [`${p.title}.`];
   if (!active) lines.push(`${p.who} didn't use the computer today.`);
   else {
-    const share = Math.round(((t.DEEP ?? 0) / active) * 100);
-    lines.push(`${share}% focused · ` + LEVELS.map(([k, l]) => `${l} ${fmtDuration(t[k] ?? 0)}`).join(" · "));
+    lines.push(`${focusedLine(t)} · ` + LEVELS.map(([k, l]) => `${l} ${fmtDuration(t[k] ?? 0)}`).join(" · "));
     const halves = halvesLine(p.report);
     if (halves) lines.push(halves);
     if (sessions.length) lines.push(`Longest focused session ${fmtDuration(sessions[0].b - sessions[0].a)} (${sessions.length} in all)`);
@@ -195,7 +200,7 @@ export function reportHtml(p: ReportParts): string {
   const row = (label: string, value: string) => `<tr><td style="color:#667;padding:2px 12px 2px 0;vertical-align:top">${label}</td><td style="padding:2px 0">${value}</td></tr>`;
   const parts = [
     `<h2 style="margin:0 0 4px">${esc(p.title)}</h2>`,
-    active ? `<p style="margin:0 0 8px;font-size:18px">${Math.round(((t.DEEP ?? 0) / active) * 100)}% focused</p><table style="width:100%;border-collapse:collapse;border-radius:4px;overflow:hidden"><tr>${bar}</tr></table>
+    active ? `<p style="margin:0 0 8px;font-size:18px">${focusedLine(t)}</p><table style="width:100%;border-collapse:collapse;border-radius:4px;overflow:hidden"><tr>${bar}</tr></table>
       <p style="color:#556">${LEVELS.map(([k, l]) => `${l} ${fmtDuration(t[k] ?? 0)}`).join(" · ")}${p.report?.distractionEvents ? ` · ${p.report.distractionEvents} distractions` : ""}</p>`
       : `<p>${esc(p.who)} didn't use the computer today.</p>`,
     active && halvesLine(p.report) ? `<p style="margin:0;color:#556">${esc(halvesLine(p.report)!)}</p>` : "",

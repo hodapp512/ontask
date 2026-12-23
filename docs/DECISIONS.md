@@ -934,3 +934,11 @@ when it comes to the front.*
 - **Your own email's subject starts with "OnTask"**: "OnTask · Your day: Dec 22, 2026".
 - **The Mac also sends the day before again, once, at its first upload of a day or after a start**, so a day's last
   minutes aren't missing.
+
+## 2026-12-23 · Focused % leaves neutral out
+
+- **Focused % = focused ÷ (focused + wasted)**, everywhere it's shown (Mac, phone, web, reports, heat map hover) and in
+  the midday "struggling morning" check. 1h focused, 1h neutral, 1h wasted is 50%. Neutral still shows in the bars,
+  totals and screen time. Under 10 minutes of focused and wasted together, apps show the focused time instead.
+- **The heat map's shades and streak are unchanged**: the score still uses all work-hours screen time.
+- Devices now send whole-day `wasted` with their heat numbers; without it (older phone days) the off-hours part is used.

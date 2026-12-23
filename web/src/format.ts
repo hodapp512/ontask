@@ -16,8 +16,9 @@ export function todayKey(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Focused %: focused out of focused + wasted (neutral is shown but doesn't count). Null under 10 minutes of both. */
 export function deepShare(totals: Partial<Record<LevelKey, number>>): number | null {
-  const denom = (totals.DEEP ?? 0) + (totals.MIXED ?? 0) + (totals.WASTED ?? 0);
+  const denom = (totals.DEEP ?? 0) + (totals.WASTED ?? 0);
   return denom < 600 ? null : Math.round(((totals.DEEP ?? 0) * 100) / denom);
 }
 

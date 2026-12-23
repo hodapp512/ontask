@@ -125,7 +125,7 @@ describe("daily report", () => {
   it("says how the day went, with the check-in or without", () => {
     const t = reportText({ ...partnerParts("Sam"), report, checkin: { evening: true, plan: "Ship the report", feeling: "🙂 Okay", note: "Long day" }, alsoToday: ["Sam unblocked x.com (3:10 PM)"], link: "https://x/#/" });
     expect(t).toContain("Here is Sam's day.");
-    expect(t).toContain("67% focused");
+    expect(t).toContain("86% focused · Focused 3h · Neutral 1h · Wasted 30m");
     expect(t).toContain("Longest focused session 1h 30m (2 in all)");
     expect(t).toContain("Plan (0 of 1 done): Ship the report");
     expect(t).toContain('"Long day"');

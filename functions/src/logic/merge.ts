@@ -100,6 +100,7 @@ export function overlapParts(removed: Record<string, number>, macTotals: Levels 
   return {
     deep: -r("DEEP"), active: -all, workDeep: -Math.round(r("DEEP") * share("DEEP")), workActive: -Math.round(work),
     offWasted: -Math.round(r("WASTED") * (1 - share("WASTED"))), offActive: -Math.round(all - work),
+    wasted: -r("WASTED"),
   };
 }
 
@@ -151,10 +152,16 @@ export function mergeReports(parts: DeviceReport[]): DeviceReport | null {
 }
 
 /** A day's heat numbers, summed across devices (all additive). */
-export interface DayParts { deep: number; active: number; workDeep: number; workActive: number; offWasted: number; offActive: number }
+/** [wasted] (whole day) is missing from older builds' numbers; the off-hours part is what's known then. */
+export interface DayParts { deep: number; active: number; workDeep: number; workActive: number; offWasted: number; offActive: number; wasted?: number }
+
+const wastedOf = (p: DayParts) => p.wasted ?? p.offWasted;
+
+/** Focused out of focused + wasted (neutral doesn't count), as on the Mac. */
+const focusedPct = (p: DayParts) => { const judged = p.deep + Math.max(0, wastedOf(p)); return judged > 0 ? Math.floor((p.deep * 100) / judged) : 0; }
 
 export function addParts(a: DayParts, b: DayParts): DayParts {
-  return { deep: a.deep + b.deep, active: a.active + b.active, workDeep: a.workDeep + b.workDeep, workActive: a.workActive + b.workActive, offWasted: a.offWasted + b.offWasted, offActive: a.offActive + b.offActive };
+  return { deep: a.deep + b.deep, active: a.active + b.active, workDeep: a.workDeep + b.workDeep, workActive: a.workActive + b.workActive, offWasted: a.offWasted + b.offWasted, offActive: a.offActive + b.offActive, wasted: wastedOf(a) + wastedOf(b) };
 }
 
 /** Effective focus (same formula as the Mac's DayStat): focused × (0.5 + 0.5 × work focused %) × (0.8 + 0.2 × off-hours not wasted %). */
@@ -177,7 +184,7 @@ export function mergeHeat(devices: Record<string, DayParts>[], today: string, wo
   let totalSec = 0;
   for (const [d, p] of Object.entries(sum).sort()) {
     if (p.active <= 0) continue;
-    days[d] = { e: effective(p), f: p.deep, p: Math.floor((p.deep * 100) / p.active) };
+    days[d] = { e: effective(p), f: p.deep, p: focusedPct(p) };
     totalSec += p.deep;
   }
   let streak = 0;

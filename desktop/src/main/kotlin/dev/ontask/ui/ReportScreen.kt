@@ -162,7 +162,7 @@ private fun AccessibilityBanner(app: App) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SummaryCard(r: DailyReport, title: String, app: App? = null, onRelabel: () -> Unit = {}, header: @Composable () -> Unit = {}, more: @Composable ColumnScope.() -> Unit = {}) {
-    val denom = Level.entries.filter { it != Level.AWAY }.sumOf { r.totalsAll[it] ?: 0 }
+    val screen = Level.entries.filter { it != Level.AWAY }.sumOf { r.totalsAll[it] ?: 0 }
     val total = Level.entries.sumOf { r.totalsAll[it] ?: 0 }
     PlainCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -172,15 +172,15 @@ fun SummaryCard(r: DailyReport, title: String, app: App? = null, onRelabel: () -
             Text("Nothing tracked for this day. OnTask records automatically while it's running.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@PlainCard
         }
-        // Screen time = everything but Away (focused + mixed + wasted).
+        // Screen time = everything but Away (focused + neutral + wasted); the % leaves neutral out.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(
-                if (denom >= 600) "${(r.totalsAll[Level.DEEP] ?: 0) * 100 / denom}% focused" else "${fmtDuration(r.totalsAll[Level.DEEP] ?: 0)} focused",
+                dev.ontask.plan.CheckinDraft.deepShare(r)?.let { "$it% focused" } ?: "${fmtDuration(r.totalsAll[Level.DEEP] ?: 0)} focused",
                 Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium,
             )
             Column(horizontalAlignment = Alignment.End) {
                 Text("Screen time", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(fmtDuration(denom), style = MaterialTheme.typography.titleLarge)
+                Text(fmtDuration(screen), style = MaterialTheme.typography.titleLarge)
             }
         }
         Row(Modifier.fillMaxWidth().height(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))) {

@@ -58,10 +58,11 @@ fun ReportBody(r: Map<String, Any?>, categories: List<Cat> = emptyList(), refs: 
     fun t(l: Lvl) = totals[l.key].num()
     val shown = listOf(Lvl.DEEP, Lvl.MIXED, Lvl.WASTED)
     val screen = shown.sumOf { t(it) }
+    val judged = t(Lvl.DEEP) + t(Lvl.WASTED) // the % leaves neutral out
     val dayStart = (r["dayStart"] as? Number)?.toLong(); val tz = r["tz"] as? String
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(if (screen >= 600) "${t(Lvl.DEEP) * 100 / screen}% focused" else "${fmtDuration(t(Lvl.DEEP))} focused", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            Text(if (judged >= 600) "${t(Lvl.DEEP) * 100 / judged}% focused" else "${fmtDuration(t(Lvl.DEEP))} focused", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             Column(horizontalAlignment = Alignment.End) {
                 Text("Screen time", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(fmtDuration(screen), style = MaterialTheme.typography.titleLarge)

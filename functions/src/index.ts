@@ -70,7 +70,7 @@ async function mergeDayFor(uid: string, date: string) {
   await Promise.all([
     m.report ? db.doc(`users/${uid}/reports/${date}`).set(m.report) : Promise.resolve(),
     db.doc(`users/${uid}/reportItems/${date}`).set({ ...m.items, updatedAt: now }),
-    db.doc(`users/${uid}/deviceHeat/overlap`).set({ days: { [date]: m.overlap ?? { deep: 0, active: 0, workDeep: 0, workActive: 0, offWasted: 0, offActive: 0 } }, updatedAt: now }, { merge: true }),
+    db.doc(`users/${uid}/deviceHeat/overlap`).set({ days: { [date]: m.overlap ?? { deep: 0, active: 0, workDeep: 0, workActive: 0, offWasted: 0, offActive: 0, wasted: 0 } }, updatedAt: now }, { merge: true }),
   ]);
 }
 

@@ -146,15 +146,15 @@ class Reports(private val db: Db, private val zone: ZoneId = ZoneId.systemDefaul
                 ps.executeQuery().use { rs ->
                     while (rs.next()) {
                         val d = java.time.Instant.ofEpochSecond(rs.getLong(1)).atZone(zone).toLocalDate()
-                        val v = acc.getOrPut(d) { LongArray(6) }
+                        val v = acc.getOrPut(d) { LongArray(7) }
                         val lvl = rs.getString(2); val work = rs.getInt(3) == 1; val s = rs.getLong(4)
-                        v[1] += s; if (lvl == "DEEP") v[0] += s
+                        v[1] += s; if (lvl == "DEEP") v[0] += s; if (lvl == "WASTED") v[6] += s
                         if (work) { v[3] += s; if (lvl == "DEEP") v[2] += s } else { v[5] += s; if (lvl == "WASTED") v[4] += s }
                     }
                 }
             }
         }
-        return acc.mapValues { (_, v) -> DayStat(v[0], v[1], v[2], v[3], v[4], v[5]) }
+        return acc.mapValues { (_, v) -> DayStat(v[0], v[1], v[2], v[3], v[4], v[5], v[6]) }
     }
 
     /** First non-away moment of [date] (the anchor of the daily rhythm), and the most recent one. */
