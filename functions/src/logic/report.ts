@@ -34,7 +34,7 @@ export interface ReportDoc {
 }
 export interface MiddayDoc { done?: string; should?: string; chips?: string }
 export interface PlanTask { text: string; done?: boolean }
-export interface CheckinDoc { /** Todoist tasks finished that day; only the number is ever sent. */ tasksDone?: number; midday?: MiddayDoc; evening?: boolean; plan?: string; planItems?: PlanTask[]; feeling?: string; helped?: string; hurt?: string; change?: string; note?: string }
+export interface CheckinDoc { /** Todoist tasks finished that day: how many, and their names (the latest 20). Open ones are never here. */ tasksDone?: number; tasksDoneNames?: string[]; midday?: MiddayDoc; evening?: boolean; plan?: string; planItems?: PlanTask[]; feeling?: string; helped?: string; hurt?: string; change?: string; note?: string }
 
 /** "2026-11-01" → "Nov 1, 2026" (the date style used everywhere). */
 export function fmtDate(isoDate: string): string {
@@ -169,7 +169,7 @@ export function reportText(p: ReportParts): string {
   const c = p.checkin;
   const tasks = planTasks(c);
   // Texts can't strike through: finished tasks get a ✓.
-  if (typeof c?.tasksDone === "number") lines.push(tasksDoneLine(c.tasksDone));
+  if (typeof c?.tasksDone === "number") lines.push(tasksDoneLine(c.tasksDone) + (doneNames(c).length ? `: ${doneNames(c).join("; ")}` : ""));
   else if (tasks.length) lines.push(`Plan (${tasks.filter((x) => x.done).length} of ${tasks.length} done): ` + tasks.map((x) => (x.done ? "✓ " : "") + x.text).join("; "));
   middayRows(c?.midday).forEach(([l, v]) => lines.push(`${l}: ${v}`));
   if (c?.evening) {
@@ -185,7 +185,14 @@ export function reportText(p: ReportParts): string {
   return lines.join("\n");
 }
 
-/** "5 tasks done" (from Todoist, no names). */
+/** The finished tasks' names, with "+3 more" when there are more than were sent. */
+export function doneNames(c?: CheckinDoc): string[] {
+  const names = (Array.isArray(c?.tasksDoneNames) ? c.tasksDoneNames : []).filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim());
+  const more = (c?.tasksDone ?? 0) - names.length;
+  return names.length && more > 0 ? [...names, `+${more} more`] : names;
+}
+
+/** "5 tasks done" (from Todoist). */
 export const tasksDoneLine = (n: number) => `${n} task${n === 1 ? "" : "s"} done`;
 
 /** Days before Todoist: the plan written in OnTask. The day's tasks: plans/{date} when there is one, else the check-in's text, one task per line. */
@@ -210,7 +217,7 @@ export function reportHtml(p: ReportParts): string {
     active && halvesLine(p.report) ? `<p style="margin:0;color:#556">${esc(halvesLine(p.report)!)}</p>` : "",
     sessions.length ? `<h3 style="margin:16px 0 4px">Longest focused sessions</h3><p style="margin:0">${sessions.slice(0, 3).map((s) => fmtDuration(s.b - s.a)).join(" · ")}</p>` : "",
     groups.length ? `<h3 style="margin:16px 0 6px">Where the time went</h3>${sitesColumns(groups)}` : "",
-    typeof c?.tasksDone === "number" ? `<h3 style="margin:16px 0 4px">Tasks</h3><p style="margin:0">${tasksDoneLine(c.tasksDone)}</p>` : planTasks(c).length ? `<h3 style="margin:16px 0 4px">Plan · ${planTasks(c).filter((x) => x.done).length} of ${planTasks(c).length} done</h3><ul style="margin:0;padding-left:20px">${planTasks(c).map((x) => `<li${x.done ? ' style="color:#889"' : ""}>${x.done ? `<s>${esc(x.text)}</s>` : esc(x.text)}</li>`).join("")}</ul>` : "",
+    typeof c?.tasksDone === "number" ? `<h3 style="margin:16px 0 4px">${tasksDoneLine(c.tasksDone)}</h3>${doneNames(c).length ? `<ul style="margin:0;padding-left:20px">${doneNames(c).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}` : planTasks(c).length ? `<h3 style="margin:16px 0 4px">Plan · ${planTasks(c).filter((x) => x.done).length} of ${planTasks(c).length} done</h3><ul style="margin:0;padding-left:20px">${planTasks(c).map((x) => `<li${x.done ? ' style="color:#889"' : ""}>${x.done ? `<s>${esc(x.text)}</s>` : esc(x.text)}</li>`).join("")}</ul>` : "",
     middayRows(c?.midday).length ? `<h3 style="margin:16px 0 4px">Midday check-in</h3><table>${middayRows(c?.midday).map(([l, v]) => row(l, esc(v))).join("")}</table>` : "",
     `<h3 style="margin:16px 0 4px">End of work day check-in</h3>` + (c?.evening
       ? `<table>${row("Felt", esc(c.feeling ?? "—"))}${c.helped ? row("Helped", esc(c.helped)) : ""}${c.hurt ? row("Hurt", esc(c.hurt)) : ""}${c.change ? row("Tomorrow", esc(c.change)) : ""}</table>${c.note ? `<p style="margin:8px 0 0">“${esc(c.note)}”</p>` : ""}`

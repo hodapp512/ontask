@@ -950,9 +950,9 @@ when it comes to the front.*
 - **Read-only.** No adding, editing, reordering or checking off in OnTask, on the Mac or the phone. *Start my day* no
   longer needs a task. Old plans stay in the database, and on the web for the days they belong to.
 - **Top 5 due today or overdue**, p1 first, then Todoist's own order. A day there can hold 30 tasks, too many for a nudge.
-- **Your partner sees only how many you finished.** The old plan's tasks went into the daily report by name; Todoist
-  holds everything, private things included. For the same reason the names no longer go to the AI that sorts apps
-  and pages, and the phone reads them from a document only you can open. *Rejected:* `plans/{date}` as before (partners
+- **Your partner sees the tasks you finished, by name, but never the open ones** (your call; at first only the number
+  was shared). Todoist holds everything, private things included, so names no longer go to the AI that sorts apps
+  and pages, and the phone reads the full list from a document only you can open. *Rejected:* `plans/{date}` as before (partners
   can read it).
 - **Done today is read from the activity log**, not the completed-tasks list, which leaves out recurring tasks.
 - **A personal API token in the Keychain**, only on the Mac, which passes the list to the phone. *Rejected:* signing in

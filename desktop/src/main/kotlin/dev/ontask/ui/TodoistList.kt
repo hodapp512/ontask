@@ -113,7 +113,7 @@ fun TodoistSettings(app: App) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    SectionCard("Todoist", "Shows today's top tasks and what you've finished. OnTask only reads them; your partner sees how many you finished, never their names.") {
+    SectionCard("Todoist", "Shows today's top tasks and what you've finished. OnTask only reads them; your partner sees what you finished, never what's still open.") {
         SettingRow("Account", if (connected) "Connected." else "Paste your API token from Todoist (Settings → Integrations → Developer). It's stored in your Mac's Keychain.") {
             if (connected) OutlinedButton({ app.todoist.disconnect(); app.todoistChanged() }) { Text("Disconnect") }
             else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -3,7 +3,7 @@ package dev.ontask.plan
 /**
  * Today in Todoist, only to look at: the top open tasks (due today or overdue), what got done today, and how many of
  * each. Tasks are managed in Todoist. The Mac reads it and shares it with the phone (users/{uid}/state/todoist, which
- * only you can read; your partner gets the count alone).
+ * only you can read; your partner gets only what's done).
  */
 data class TodoistDay(
     val date: String,

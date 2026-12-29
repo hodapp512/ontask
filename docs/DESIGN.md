@@ -207,8 +207,8 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   - *Start my day* starts the day (and the before-work prompts). Yesterday's "change for tomorrow" is shown as a hint.
   - Also in every nudge (drift prompts, reminders, Is this a break?, break over, the countdown, step 3) and on the
     unblock delay screen; nothing there when Todoist isn't connected. The phone's step-1 notification shows "Next up: …".
-  - The phone shows what the Mac last read: `users/{uid}/state/todoist`, which only you can read. **Your partner gets
-    only the number done** (`tasksDone` in checkins/{date}); task names aren't given to the AI either.
+  - The phone shows what the Mac last read: `users/{uid}/state/todoist`, which only you can read. **Your partner sees
+    the finished tasks** (`tasksDone`, `tasksDoneNames` in checkins/{date}), never the open ones. The AI gets neither.
 - **Midday check-in** 30 minutes before the midpoint of actual working time (first sit-down → end of work hours), and at
   least 2 hours after the morning plan; skipped if the day started < ~2h before end of work hours. Use before 4 AM is
   the night before, not the first sit-down.
@@ -246,7 +246,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
 - **Daily report**, every day: after work ends (6 PM on days off), once you've been inactive for 30 minutes, 8 PM at
   the latest. Decided on the server from the Mac's "last active" time. To each partner over their "Daily report"
   channel (titles per your setting), and to you by email (with titles; on by default). Includes totals, longest
-  focused sessions, where the time went (grouped under Focused, Neutral and Wasted), how many Todoist tasks got done ("5 tasks done", no names), the check-in or "No reflection today", alerts held back by the cap,
+  focused sessions, where the time went (grouped under Focused, Neutral and Wasted), the Todoist tasks that got done ("5 tasks done" and their names), the check-in or "No reflection today", alerts held back by the cap,
   and a link to the full day. Your own copy also lists messages OnTask sent your partner by itself.
   - If the user has already left the computer, wait for return or prompt on the phone in the evening.
 - Check-ins: escalating phone reminders after work ends until done or the report goes. No "missed check-in" message.
@@ -402,7 +402,7 @@ scrolling scrolls the page; focused sessions of 25+ min (count, longest); distra
   email goes to the Google account you signed in with (or an address saved earlier).
 - **Partner reactions:** one-tap (👍 / Proud of you / Call me when you can / Take a walk) + optional short reply → notification on user's Mac and phone. No partner-initiated nudging, no unblock approvals.
 - **Partner view:** the same "Today so far" view you see (bar, timeline, where the time went, longest focused
-  sessions), live, with earlier days, plus **Check-in notes** (how many tasks got done, or the plan on days before Todoist, the
+  sessions), live, with earlier days, plus **Check-in notes** (the tasks that got done, or the plan on days before Todoist, the
   midday and end of work day check-ins and the note to the partner, as far as filled in).
   - On the partner's home, **Someone you support comes first** (above Your day). Its card is the day, longest
     sessions, where the time went (open, top 5, "Show all") and check-in notes; the raw messages are only on the

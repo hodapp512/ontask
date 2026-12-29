@@ -188,7 +188,7 @@ function whereTimeWent(sites: any[], edit?: { uid: string; categories: Cat[] }):
 }
 
 /**
- * What they wrote in the day's check-ins, as far as they've got: how many Todoist tasks got done (on older days, the plan), the midday
+ * What they wrote in the day's check-ins, as far as they've got: the Todoist tasks that got done (on older days, the plan), the midday
  * check-in and the end of work day one with their note to you. Nothing yet: no section.
  */
 export function checkinNotes(c: DocumentData | undefined, planItems: { text: string; done?: boolean }[] | undefined): HTMLElement | null {
@@ -197,7 +197,9 @@ export function checkinNotes(c: DocumentData | undefined, planItems: { text: str
   const planText = !tasks.length && count === undefined ? String(c?.plan ?? "").split("\n").map((t) => t.trim()).filter(Boolean) : [];
   const md = c?.midday as { done?: string; should?: string; chips?: string } | undefined;
   const parts: (HTMLElement | false)[] = [];
-  if (count !== undefined) parts.push(h("div", {}, h("p", { class: "note-h" }, "Tasks"), h("p", {}, `${count} done`)));
+  const names = count === undefined ? [] : ((c?.tasksDoneNames ?? []) as unknown[]).filter((x): x is string => typeof x === "string" && !!x.trim());
+  if (count !== undefined) parts.push(h("div", {}, h("p", { class: "note-h" }, `${count} task${count === 1 ? "" : "s"} done`),
+    names.length > 0 && h("ul", { class: "plan" }, names.map((t) => h("li", {}, t)), count > names.length && h("li", {}, `+${count - names.length} more`))));
   if (tasks.length || planText.length) parts.push(h("div", {}, h("p", { class: "note-h" }, "Plan"),
     h("ul", { class: "plan" }, tasks.length ? tasks.map((t) => h("li", t.done ? { class: "done" } : {}, t.text)) : planText.map((t) => h("li", {}, t)))));
   const line = (label: string, v?: string) => v?.trim() ? h("p", {}, h("span", { class: "muted" }, `${label}: `), v.trim()) : false;
