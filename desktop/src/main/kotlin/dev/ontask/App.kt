@@ -74,10 +74,19 @@ class App(val dir: Path = dataDir()) {
         }
     }
 
-    val priorities: Priorities = Priorities(db).also { p ->
-        // A change made here goes to the phone at once.
-        p.onLocalChange = { d -> if (cloud.configured) scope.launch(IO) { runCatching { planSync(d) } } }
+    /** Today's tasks, read from Todoist (never changed from here). */
+    val todoist = dev.ontask.plan.Todoist(prefs, if (dev.ontask.cloud.CloudConfig.noCloud) null else dev.ontask.ai.Keychain())
+    @Volatile private var lastTodoist = 0L
+
+    /** Reads Todoist about once a minute while you're here, and sends a change to the phone. */
+    private fun todoistTick(now: Long) {
+        if (now - lastTodoist < 60 || !todoist.connected.value) return
+        lastTodoist = now
+        scope.launch(IO) { val before = todoist.day.value; todoist.refresh(); if (todoist.day.value != before) todoistChanged() }
     }
+
+    fun todoistChanged() { if (cloud.configured) scope.launch(IO) { runCatching { todoistSync() } } }
+
     val habits = dev.ontask.plan.Habits(prefs)
 
     fun requestAccessibility() { scope.launch { helper.request("request_accessibility") } }
@@ -92,7 +101,7 @@ class App(val dir: Path = dataDir()) {
 
     val cloud by lazy { dev.ontask.cloud.CloudSync(prefs, events, reports, { settings }, habits, checkins, relabel = { name, cat -> reclassify(name, Category.valueOf(cat)) },
         relabelItem = { key, title, cat -> answerVariable(key, title, Category.valueOf(cat)) },
-        lastActive = { lastActiveTs.takeIf { it > 0 } }, plan = { priorities.forDate(it) }, halves = { dayHalves(it) }, heat = { heatYear() }, settingsSync = settingsSync, hooks = listOf(::syncBreaks, ::syncPlans, ::syncCheckins)) }
+        lastActive = { lastActiveTs.takeIf { it > 0 } }, tasksDone = { todoist.today(it)?.doneCount }, halves = { dayHalves(it) }, heat = { heatYear() }, settingsSync = settingsSync, hooks = listOf(::syncBreaks, ::syncTodoist, ::syncCheckins)) }
     /** Last moment you were at the Mac (not Away), for the daily report's "you've wrapped up" rule. */
     @Volatile private var lastActiveTs = 0L
     @Volatile var lastOtherBundle: String? = null; private set
@@ -100,7 +109,6 @@ class App(val dir: Path = dataDir()) {
     val updates = dev.ontask.cloud.UpdateCheck()
     @Volatile var updateAvailable: dev.ontask.cloud.UpdateInfo? = null; private set
     private var lastCloud = 0L; private var lastUpdateCheck = 0L
-    @Volatile private var lastPlanPull = 0L
     private var lastLadderSave = 0L
 
     fun checkForUpdates(): dev.ontask.cloud.UpdateInfo? {
@@ -338,6 +346,7 @@ class App(val dir: Path = dataDir()) {
         val live = tracker.live.value
         if (!live.away) leaveBlockedTab(now, live.sample)
         if (!live.away) lastActiveTs = now
+        if (!live.away) todoistTick(now)
         // The app you were in before any OnTask pop-up, to give the front back to when it closes.
         live.sample?.bundleId?.takeIf { it.isNotBlank() && it != "dev.ontask.app" }?.let { lastOtherBundle = it }
         // Stepping away: sync now, so the server sees the final numbers and when you stopped.
@@ -387,8 +396,6 @@ class App(val dir: Path = dataDir()) {
         checkRegularEnded(now)
         if (ai.kev.running) ai.kev.stopIfIdle()
         if (cloud.configured && now - lastCloud >= 60) { lastCloud = now; scope.launch(IO) { cloud.syncOnce(now) } }
-        // Today's plan, every 10 s while you're here: a task checked off on the phone shows here within seconds.
-        if (cloud.configured && !live.away && now - lastPlanPull >= 10) { lastPlanPull = now; scope.launch(IO) { runCatching { planSync(LocalDate.now()) } } }
         if (prefs.get("update.repo") != null && now - lastUpdateCheck >= 7 * 86400) { lastUpdateCheck = now; scope.launch(IO) { checkForUpdates() } }
         if (ai.enabled && now - lastBattery >= 60) { lastBattery = now; scope.launch(IO) { batteryCheck() } }
         if (adBlock.refreshDue(now) && !adBlockBusy) { adBlockBusy = true; scope.launch(IO) { try { adBlock.refresh(now) } finally { adBlockBusy = false } } }
@@ -427,14 +434,13 @@ class App(val dir: Path = dataDir()) {
         verdicts.ruleFor(key)?.let { verdicts.set(item, title, it, Source.RULE, key, now); return it to key }
         // Each page or video is judged by the AI once: an answer, sure or not, is never asked for again.
         if (!ai.enabled || verdicts.tried(item)) return null to key
-        val plan = priorities.today(now)
-        val first = ai.judgeItem(sample, plan, facts)
+        val first = ai.judgeItem(sample, facts)
         var answered = ai.lastAnswered()
         first?.takeIf { it.probability >= ai.threshold }?.let { verdicts.markTried(item, it.category.name, now); verdicts.set(item, title, it.category, Source.AI_PAGE, key, now); return it.category to key }
         if (readScreen && !ai.metadataOnly) {
             val text = runBlocking { helper.request("ocr", 15000, mapOf("skipIfUnchanged" to false)) }?.get("text")?.jsonPrimitive?.contentOrNull
             if (!text.isNullOrBlank()) {
-                val second = ai.judgeItem(sample, plan, facts, text)
+                val second = ai.judgeItem(sample, facts, text)
                 answered = answered || ai.lastAnswered()
                 second?.takeIf { it.probability >= ai.threshold }?.let { verdicts.markTried(item, it.category.name, now); verdicts.set(item, title, it.category, Source.AI_PAGE, key, now); return it.category to key }
             }
@@ -535,7 +541,7 @@ class App(val dir: Path = dataDir()) {
                 return
             }
             val text = if (ai.metadataOnly) null else helper.request("ocr", 15000, mapOf("skipIfUnchanged" to false))?.get("text")?.jsonPrimitive?.contentOrNull
-            val res = ai.classify(sample, text, priorities.today(nowSec()))?.takeIf { it.probability >= ai.threshold }
+            val res = ai.classify(sample, text)?.takeIf { it.probability >= ai.threshold }
             if (ai.lastAnswered()) verdicts.markTried("app:$key", res?.category?.name, nowSec())
             if (res != null) { synchronized(aiCache) { aiCache[key] = res }; tracker.applyAi(res) }
         } catch (e: Exception) {
@@ -581,44 +587,20 @@ class App(val dir: Path = dataDir()) {
      * one done on the phone (phoneCheckins/{date}, its own document so nothing here overwrites it) is saved here as if
      * done here, and its prompt closes.
      */
-    /** Today's and the previous plan day's tasks, with every regular sync (see [planSync]). */
-    private fun syncPlans(c: dev.ontask.cloud.CloudClient, uid: String) {
-        val today = LocalDate.now()
-        planSync(today, c, uid)
-        priorities.previous(today)?.first?.let { planSync(it, c, uid) }
+    /**
+     * Today's tasks for the phone: users/{uid}/state/todoist, which only you can read (task names can be private, so
+     * they never go where your partner looks). Sent when they change; cleared when Todoist is disconnected.
+     */
+    @Synchronized private fun todoistSync(c0: dev.ontask.cloud.CloudClient? = null, uid0: String? = null) {
+        val payload = todoist.today()?.let { dev.ontask.plan.Todoist.encode(it) } ?: if (todoist.connected.value) return else kotlinx.serialization.json.JsonObject(emptyMap())
+        val text = payload.toString()
+        if ((prefs.get("todoist.pushed") ?: "{}") == text) return
+        val c = c0 ?: cloud.client()?.takeIf { it.signedIn } ?: return
+        c.write("users/${uid0 ?: c.ensureUid()}/state", "todoist", payload)
+        prefs.set("todoist.pushed", text)
     }
 
-    /**
-     * One day's plan with users/{uid}/plans/{date}: the newer list wins. A change made here is sent at once
-     * ([Priorities.onLocalChange]); one made on the phone is taken in.
-     */
-    @Synchronized private fun planSync(date: LocalDate, c0: dev.ontask.cloud.CloudClient? = null, uid0: String? = null) {
-        val c = c0 ?: cloud.client()?.takeIf { it.signedIn } ?: return
-        val uid = uid0 ?: c.ensureUid()
-        val remote = c.get("users/$uid/plans/$date")
-        val remoteMs = (remote?.get("updatedAt") as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L
-        val (localMs, pushed) = priorities.meta(date) ?: (0L to true)
-        if (remote != null && remoteMs > localMs) {
-            val items = (remote["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { e ->
-                val o = e as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
-                fun str(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
-                str("text")?.takeIf { it.isNotBlank() }?.let { dev.ontask.plan.PlanItem(str("id") ?: dev.ontask.plan.Plan.newId(), it, str("done") == "true") }
-            } ?: emptyList()
-            priorities.setItems(date, items, remoteMs = remoteMs)
-        } else if (!pushed || (remote == null && priorities.items(date).isNotEmpty())) {
-            val ms = if (localMs > 0) localMs else System.currentTimeMillis()
-            c.write("users/$uid/plans", date.toString(), kotlinx.serialization.json.buildJsonObject {
-                put("date", kotlinx.serialization.json.JsonPrimitive(date.toString()))
-                put("items", kotlinx.serialization.json.JsonArray(priorities.items(date).map { i ->
-                    kotlinx.serialization.json.buildJsonObject {
-                        put("id", kotlinx.serialization.json.JsonPrimitive(i.id)); put("text", kotlinx.serialization.json.JsonPrimitive(i.text)); put("done", kotlinx.serialization.json.JsonPrimitive(i.done))
-                    }
-                }))
-                put("updatedAt", kotlinx.serialization.json.JsonPrimitive(ms)); put("by", kotlinx.serialization.json.JsonPrimitive("mac"))
-            })
-            priorities.markPushed(date, localMs)
-        }
-    }
+    private fun syncTodoist(c: dev.ontask.cloud.CloudClient, uid: String) = todoistSync(c, uid)
 
     private fun syncCheckins(c: dev.ontask.cloud.CloudClient, uid: String) {
         val today = LocalDate.now(); val now = nowSec()
@@ -626,10 +608,10 @@ class App(val dir: Path = dataDir()) {
         fun str(o: kotlinx.serialization.json.JsonObject?, k: String) = (o?.get(k) as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() && it != "null" }
         fromPhone?.let { f ->
             (f["planning"] as? kotlinx.serialization.json.JsonObject)?.let { o ->
-                if (!checkins.done(today, "planning")) { str(o, "plan")?.takeIf { priorities.items(today).isEmpty() }?.let { priorities.set(today, listOf(it)) }; checkins.save(Checkin(today, "planning", now, null, null, null, null, null, false)); finishPromptIf(Prompt.PLANNING, Prompt.PLANNING_SHORT) }
+                if (!checkins.done(today, "planning")) { checkins.save(Checkin(today, "planning", now, null, null, null, null, null, false)); finishPromptIf(Prompt.PLANNING, Prompt.PLANNING_SHORT) }
             }
             (f["midday"] as? kotlinx.serialization.json.JsonObject)?.let { o ->
-                if (!checkins.done(today, "midday")) { checkins.save(Checkin(today, "midday", now, null, str(o, "done"), str(o, "should"), str(o, "chips"), null, false)); str(o, "plan")?.takeIf { priorities.items(today).isEmpty() }?.let { priorities.set(today, listOf(it)) }; finishPromptIf(Prompt.MIDDAY) }
+                if (!checkins.done(today, "midday")) { checkins.save(Checkin(today, "midday", now, null, str(o, "done"), str(o, "should"), str(o, "chips"), null, false)); finishPromptIf(Prompt.MIDDAY) }
             }
             (f["evening"] as? kotlinx.serialization.json.JsonObject)?.let { o ->
                 if (checkins.get(today, "evening")?.sent != true) { checkins.save(Checkin(today, "evening", now, str(o, "rating")?.toIntOrNull(), str(o, "helped"), str(o, "hurt"), str(o, "change"), str(o, "note"), true)); finishPromptIf(Prompt.EVENING) }

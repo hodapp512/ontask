@@ -5,12 +5,11 @@ import dev.ontask.intervene.Intervention
 import dev.ontask.intervene.Step
 import dev.ontask.ui.InterventionWindow
 import dev.ontask.ui.ThemeMode
-import java.time.LocalDate
 
 /** Opens real prompt windows on screen (not headless), prints their sizes, and quits after a few seconds. */
 fun main(args: Array<String>) {
     val app = UiShots.newApp()
-    listOf("Worker's comp", "Apply to jobs", "Interview skills").forEach { app.priorities.add(LocalDate.now(), it) }
+    UiShots.sampleTasks(app)
     val iv = when (args.firstOrNull()) {
         "reminder" -> Intervention(Step.PROMPT, 300, 0, reminder = true, site = "youtube.com", lunch = true)
         "break" -> Intervention(Step.PROMPT, 60, 0, breakSec = 300, focusedSec = 2400, lunch = true)

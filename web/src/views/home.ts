@@ -188,14 +188,16 @@ function whereTimeWent(sites: any[], edit?: { uid: string; categories: Cat[] }):
 }
 
 /**
- * What they wrote in the day's check-ins, as far as they've got: the plan (finished tasks struck through), the midday
+ * What they wrote in the day's check-ins, as far as they've got: how many Todoist tasks got done (on older days, the plan), the midday
  * check-in and the end of work day one with their note to you. Nothing yet: no section.
  */
 export function checkinNotes(c: DocumentData | undefined, planItems: { text: string; done?: boolean }[] | undefined): HTMLElement | null {
-  const tasks = (planItems ?? []).filter((t) => t?.text?.trim());
-  const planText = !tasks.length ? String(c?.plan ?? "").split("\n").map((t) => t.trim()).filter(Boolean) : [];
+  const count = typeof c?.tasksDone === "number" ? c.tasksDone as number : undefined;
+  const tasks = (count !== undefined ? [] : planItems ?? []).filter((t) => t?.text?.trim());
+  const planText = !tasks.length && count === undefined ? String(c?.plan ?? "").split("\n").map((t) => t.trim()).filter(Boolean) : [];
   const md = c?.midday as { done?: string; should?: string; chips?: string } | undefined;
   const parts: (HTMLElement | false)[] = [];
+  if (count !== undefined) parts.push(h("div", {}, h("p", { class: "note-h" }, "Tasks"), h("p", {}, `${count} done`)));
   if (tasks.length || planText.length) parts.push(h("div", {}, h("p", { class: "note-h" }, "Plan"),
     h("ul", { class: "plan" }, tasks.length ? tasks.map((t) => h("li", t.done ? { class: "done" } : {}, t.text)) : planText.map((t) => h("li", {}, t)))));
   const line = (label: string, v?: string) => v?.trim() ? h("p", {}, h("span", { class: "muted" }, `${label}: `), v.trim()) : false;
@@ -240,7 +242,7 @@ function scheduleCard(s: DocumentData | undefined, eveningDone: boolean): HTMLEl
     ranges.length > 0 && h("p", { class: "row between" }, h("span", {}, "End of work day check-in"), h("span", { class: eveningDone ? "ok" : "muted" }, eveningDone ? "Done ✓" : nowMin >= ranges[ranges.length - 1].endMin ? "Not done yet" : `Around ${clock(ranges[ranges.length - 1].endMin)}`)),
     ...habits.map((x) => { const [hh, mm] = String(x.time).split(":").map(Number); const past = hh * 60 + mm < nowMin; return h("p", { class: "row between" + (past ? " past" : "") }, h("span", {}, x.name), h("span", { class: "muted" }, clock(hh * 60 + mm))); }),
   ];
-  return h("div", { class: "card" }, h("h3", {}, "Today's plan"), rows);
+  return h("div", { class: "card" }, h("h3", {}, "Today"), rows);
 }
 
 // ---- Your accountability partner ----------------------------------------------------------------------------

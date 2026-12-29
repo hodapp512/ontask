@@ -12,7 +12,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,7 @@ import java.time.LocalDate
 fun PlanPromptContent(app: App, prompt: Prompt, onDone: () -> Unit, onLater: (Int) -> Unit, laterLeft: Int = 0) {
     Page(
         when (prompt) { Prompt.PLANNING -> "Good morning"; Prompt.PLANNING_SHORT -> "Quick plan for the rest of the day"; Prompt.MIDDAY -> "Halfway through"; else -> "Wrapping up" },
-        when (prompt) { Prompt.MIDDAY -> "A few minutes to look at the morning and set up the afternoon."; Prompt.EVENING -> "A few minutes to reflect before you wrap up." else -> "Set what matters today." },
+        when (prompt) { Prompt.MIDDAY -> "A few minutes to look at the morning and set up the afternoon."; Prompt.EVENING -> "A few minutes to reflect before you wrap up." else -> "Here's what's on for today." },
     ) {
         if (laterLeft > 0) {
             var open by remember { mutableStateOf(false) }
@@ -63,7 +62,7 @@ private fun PlanBody(app: App, prompt: Prompt, date: LocalDate, onDone: () -> Un
             // A day off needs no tasks: "Start my day" (then "Done") works without any.
             var dayOff by remember { mutableStateOf(app.settings.schedule.rangesFor(date).isEmpty()) }
             HoursCheckCard(app, date, onSaved = { dayOff = it.isEmpty() })
-            PrioritiesCard(app, date, prompt == Prompt.PLANNING_SHORT, dayOff = dayOff, onDone = onDone)
+            MorningTasksCard(app, date, prompt == Prompt.PLANNING_SHORT, dayOff = dayOff, onDone = onDone)
         }
         Prompt.MIDDAY -> MiddayCard(app, date, onDone)
         else -> EveningCard(app, date, onDone)
@@ -71,17 +70,24 @@ private fun PlanBody(app: App, prompt: Prompt, date: LocalDate, onDone: () -> Un
 }
 
 @Composable
-internal fun PrioritiesCard(app: App, date: LocalDate, short: Boolean, dayOff: Boolean = false, onDone: () -> Unit) {
+internal fun MorningTasksCard(app: App, date: LocalDate, short: Boolean, dayOff: Boolean = false, onDone: () -> Unit) {
     val change = remember { app.checkins.get(date.minusDays(1), "evening")?.change.orEmpty() }
-    val v by app.priorities.version.collectAsState()
-    val any = remember(v) { app.priorities.items(date).isNotEmpty() }
-    SectionCard("Today's plan", null) {
+    TodoistCard(app) {
         if (change.isNotBlank()) Notice("Yesterday you wanted to change: $change")
-        YesterdayPlan(app, date, carry = true)
-        PlanList(app, date, editable = true)
+        TodoistList(app)
         Button({
             app.checkins.save(Checkin(date, "planning", App.nowSec(), null, null, null, null, null, false)); onDone()
-        }, enabled = any || dayOff) { Text(if (dayOff && !any) "Done" else if (short) "Save plan" else "Start my day") }
+        }) { Text(if (dayOff || short) "Done" else "Start my day") }
+    }
+}
+
+/** "Today in Todoist · 3 done · 28 to go", with a way to open it. */
+@Composable
+internal fun TodoistCard(app: App, content: @Composable () -> Unit) {
+    val day = todoistToday(app)
+    SectionCard("Today in Todoist", day?.summary) {
+        content()
+        TextButton({ openTodoist() }) { Text("Open Todoist") }
     }
 }
 
@@ -89,14 +95,14 @@ internal fun PrioritiesCard(app: App, date: LocalDate, short: Boolean, dayOff: B
 private val OBSTACLES = listOf(
     "Distracted / low energy" to "Take a 10-minute break away from the screen, then start the next small step.",
     "Interruptions/meetings" to "Block out a meeting-free hour this afternoon.",
-    "Unclear what to do" to "Write the very next physical step at the top of your plan.",
+    "Unclear what to do" to "Write the very next physical step at the top of your list.",
     "Stuck on a problem" to "Write down what you've tried, then ask someone or switch to another task for 25 minutes.",
     "Overwhelmed" to "Pick the one thing that matters most and move the rest to tomorrow.",
     "Other" to null,
 )
 
 /**
- * Midday check-in: the morning in numbers, what got done, what should have, the plan to revise, and, after a
+ * Midday check-in: the morning in numbers, what got done, what should have, today in Todoist, and, after a
  * struggling morning, what's in the way.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -125,9 +131,7 @@ internal fun MiddayCard(app: App, date: LocalDate, onDone: () -> Unit) {
         OutlinedTextField(gotDone, { gotDone = it }, Modifier.fillMaxWidth(), label = { Text("What did you get done?") })
         OutlinedTextField(should, { should = it }, Modifier.fillMaxWidth(), label = { Text("What should have been done or improved?") })
     }
-    SectionCard("Today's plan", "Check off what's done, and change the rest for this afternoon.") {
-        PlanList(app, date, editable = true)
-    }
+    TodoistCard(app) { TodoistList(app, done = true) }
     if (showChips) SectionCard("What's in the way?", if (m.struggling) "The morning was hard to focus in. Pick anything that applies." else null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OBSTACLES.forEach { (c, _) -> FilterChip(c in chips, { if (c in chips) chips.remove(c) else chips.add(c) }, label = { Text(c) }) }
@@ -161,11 +165,11 @@ internal fun EveningCard(app: App, date: LocalDate, onDone: () -> Unit) {
 
     SectionCard("End of work day reflection", "How the day felt, what helped and hurt, one change for tomorrow, and a note for your partner.") {
         if (step == 3 && existing?.sent == true) { Text("Today's check-in is done. ✔ It goes out with your daily report."); return@SectionCard }
-        // Today's goals, for reference while you reflect.
+        // Today's tasks, for reference while you reflect.
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Today's plan", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PlanList(app, date)
+                Text("Today in Todoist" + (todoistToday(app)?.let { " · ${it.summary}" } ?: ""), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TodoistList(app, done = true)
             }
         }
         Text("1. How did today feel?", style = MaterialTheme.typography.titleSmall)

@@ -30,6 +30,7 @@ fun SettingsScreen(app: App, theme: ThemeMode, onTheme: (ThemeMode) -> Unit, ope
             }
         }
         RhythmSettings(app)
+        TodoistSettings(app)
         SectionCard("Block list", "Blocked around the clock.") {
             val n = remember { app.blocking.blocklist.all().size }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

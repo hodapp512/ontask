@@ -26,7 +26,7 @@ This file describes how OnTask works now. **Why** each choice was made, and what
     partner always told.
   - **Not for work:** delay that grows per day (10 s, 30 s, 1 min, then 2 min; resets at 4 AM), 5 / 10 / 15 min,
     corner nudge at start and end (OK / I'm struggling → intervention), partner told every time.
-  - The delay screen shows today's unblock count, today's plan, and the user's message (or a random alternative).
+  - The delay screen shows today's unblock count, today's top tasks, and the user's message (or a random alternative).
 - **A browser tab on a blocked site goes to OnTask's "blocked" page** (checked every tick, front tab, Chrome-family
   browsers and Safari, via the same Automation permission that reads the address). The hosts file only stops new
   connections; Chrome keeps reusing a live one, so a tab open when an unblock ends would otherwise keep working.
@@ -149,7 +149,7 @@ nothing under 25 min focused, then 5 min per 25 (at most 10 under an hour, 15 af
 |---|---|---|
 | 1 (break earned) | 1 min of drifting | Centered, takes focus: **"Is this a break? You've focused 40 min, so you've got 5 minutes."** *Yes, 5-min break / I'm working / Back to work* (+ *Lunch*) |
 | 1 (not earned) | 2 min of drifting, or 2nd unblock within 60 min | Centered, takes focus: **"Are you on task?"** + "You've focused 12 min since your last break. 13 min more earns a 5-minute break." *Back to work / I'm working* (+ *Lunch*) |
-| 2 | +3 min, or 3rd unblock within 60 min | Firmer centered window (answerable at once): drift time, your message, today's plan, break totals; *Back to work / It's actually work*, then the smallest next step, *Block <site> for 15 minutes / Message my partner* |
+| 2 | +3 min, or 3rd unblock within 60 min | Firmer centered window (answerable at once): drift time, your message, today's top tasks, break totals; *Back to work / It's actually work*, then the smallest next step, *Block <site> for 15 minutes / Message my partner* |
 | 3 | +5 min, or 4th unblock within 60 min | Work hours: offer to message the partner ("It's your call. You can edit the message."): *Send, and back to work / Not now, back to work*, then the smallest next step and *Block <site> for 15 minutes*. Ignored, it's sent automatically (below). Before work hours: the step-2 window again |
 
 At lunchtime (11–2, once a day) every drift prompt, the countdown and the reminders also offer *Lunch* / *I'm at lunch*
@@ -159,7 +159,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   minutes. Back to work?"** (break totals: last hour and today) → *Back to work / 5 more minutes* (once). Still drifting a minute after a break or lunch → straight to step 2.
 - **Lunch** (11:00–2:00, once a day, offered on step 1): no drift prompts; **"Is lunch over?" at 30 min** (*Back to work / 15
   more minutes*), over at 45 min. Working during lunch doesn't end it. Lunch time isn't work time in the totals.
-- **Getting started help** (steps 2–3, shown right away, no button to open it): today's plan with "pick the smallest next step and start it
+- **Getting started help** (steps 2–3, shown right away, no button to open it): today's top tasks with "pick the smallest next step and start it
   now", *Block <site> for 15 minutes*, and in work hours *Message my partner*.
 - **Closing any prompt with the window's close button only hides it:** drift prompts and break cards come back after
   30 s, category questions after a minute, until answered.
@@ -197,29 +197,25 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
 ## Daily rhythm
 
 - The day is anchored to **first presence at the computer** on a work day, not clock time.
-- **Today's plan** on arrival: tasks you check off, in compact rows; on the Mac the whole row (handle, checkbox, text, ×) is lightly
-  shaded under the pointer. *+ Add task* opens a new
-  row in place ("Add your task" until you type, lined up with the tasks; Enter adds it and opens the next). Past 5,
-  "More than 5 is hard to finish — maybe save some for tomorrow." (no limit). Click a task's text to edit it in place, with
-  the cursor where you clicked: Enter, clicking anywhere else or another task saves it; Escape puts it back. The
-  red circled × (drawn, not a text character) is always there and removes the task (even mid-edit). Dragging ⋮⋮ reorders (on the phone, press and
-  hold ⋮⋮). Finished tasks stay, struck through.
-  - The morning plan shows the previous plan day ("Yesterday", or "Friday" on a Monday) with what got done; each
-    unfinished task has *Add to today*. Yesterday's "change for tomorrow" is shown as a hint. *Start my day* starts
-    the day (and the before-work prompts); tasks added on Home before that don't.
-  - Checkable everywhere it shows: Home (Mac and phone; yesterday's plan isn't there), the midday and end of work day check-ins,
-    every nudge (drift prompts, reminders, Is this a break?, break over, the countdown, step 3) and the unblock delay
-    screen. The phone's step-1 notification shows "Next on your plan: …".
-  - Shared: `users/{uid}/plans/{date}` `{items: [{id, text, done}], updatedAt, by}`; the whole list is rewritten on
-    each change and the newest wins. The Mac sends a change at once and checks for the phone's every 10 s while
-    you're at it; the phone listens live. Older free-form plans were split into tasks by line and by sentence.
+- **Today in Todoist** on arrival: the top 5 open tasks due today or overdue (p1 first, then your order in Todoist's
+  Today), "+N more", "3 done · 28 to go", and on Home and in the midday and end of work day check-ins what got done
+  today. Only to look at: tasks are added, changed and checked off in Todoist (*Open Todoist*).
+  - Connected in Settings → Todoist with your personal API token (Keychain). The Mac reads it about once a minute while
+    you're here (`plan/Todoist.kt`, only GET requests). If Todoist can't be reached, the last list stays with a note.
+  - Done today comes from Todoist's activity log, which counts each time a recurring task is completed (its list of
+    completed tasks leaves those out). Unchecked again, or completed by someone else: not counted.
+  - *Start my day* starts the day (and the before-work prompts). Yesterday's "change for tomorrow" is shown as a hint.
+  - Also in every nudge (drift prompts, reminders, Is this a break?, break over, the countdown, step 3) and on the
+    unblock delay screen; nothing there when Todoist isn't connected. The phone's step-1 notification shows "Next up: …".
+  - The phone shows what the Mac last read: `users/{uid}/state/todoist`, which only you can read. **Your partner gets
+    only the number done** (`tasksDone` in checkins/{date}); task names aren't given to the AI either.
 - **Midday check-in** 30 minutes before the midpoint of actual working time (first sit-down → end of work hours), and at
   least 2 hours after the morning plan; skipped if the day started < ~2h before end of work hours. Use before 4 AM is
   the night before, not the first sit-down.
   - **Do this later ▾** at the top (10 min / 30 min / 1 h).
   1. **This morning:** one line: focused time, wasted time, longest focused stretch.
   2. **How's the day going?** *What did you get done?* and *What should have been done or improved?* (free text).
-  3. **Today's plan** (checkable and editable): "Check off what's done, and change the rest for this afternoon."
+  3. **Today in Todoist**, with what's done.
   4. **What's in the way?** Chips (Distracted / low energy, Interruptions/meetings, Unclear what to do, Stuck on a
      problem, Overwhelmed, Other), each with one suggestion (Distracted / low energy: *Start break*, 10 min). Shown
      only after a struggling morning: under 60% focused or 30+ min wasted, and the last hour before lunch (breaks and
@@ -239,9 +235,9 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
   Opening the main window yourself (menu bar, Dock, Spotlight) brings it forward as usual. Check-ins can be put off twice a day each (Do this later, or closing
   the window = 10 min); after that the window stays until answered.
 - The daily report gets "Morning 64% focused · Afternoon 48%" (split at lunch, or noon) and the midday answers.
-- **Morning check** (work days, with Today's plan): "Working 9:00–5:00 today?" Yes / start later or finish early / day off.
+- **Morning check** (work days, with Today in Todoist): "Working 9:00–5:00 today?" Yes / start later or finish early / day off.
 - **End of work day check-in + reflection** (one prompt; named for the end of work hours, since a half day can end at noon) **30 minutes before work hours end** (15–60, in Settings):
-  - Today's plan is shown at the top, checkable (Mac and phone).
+  - Today in Todoist is shown at the top, with what's done (Mac and phone).
   1. Rate today: Rough / Meh / Okay / Good / Great
   2. What helped / what hurt (one line each)
   3. Optional change for tomorrow
@@ -250,8 +246,7 @@ At lunchtime (11–2, once a day) every drift prompt, the countdown and the remi
 - **Daily report**, every day: after work ends (6 PM on days off), once you've been inactive for 30 minutes, 8 PM at
   the latest. Decided on the server from the Mac's "last active" time. To each partner over their "Daily report"
   channel (titles per your setting), and to you by email (with titles; on by default). Includes totals, longest
-  focused sessions, where the time went (grouped under Focused, Neutral and Wasted), the plan ("2 of 4 done"; finished tasks struck through by email and on the
-  partner's web view, ✓ in texts), the check-in or "No reflection today", alerts held back by the cap,
+  focused sessions, where the time went (grouped under Focused, Neutral and Wasted), how many Todoist tasks got done ("5 tasks done", no names), the check-in or "No reflection today", alerts held back by the cap,
   and a link to the full day. Your own copy also lists messages OnTask sent your partner by itself.
   - If the user has already left the computer, wait for return or prompt on the phone in the evening.
 - Check-ins: escalating phone reminders after work ends until done or the report goes. No "missed check-in" message.
@@ -407,7 +402,7 @@ scrolling scrolls the page; focused sessions of 25+ min (count, longest); distra
   email goes to the Google account you signed in with (or an address saved earlier).
 - **Partner reactions:** one-tap (👍 / Proud of you / Call me when you can / Take a walk) + optional short reply → notification on user's Mac and phone. No partner-initiated nudging, no unblock approvals.
 - **Partner view:** the same "Today so far" view you see (bar, timeline, where the time went, longest focused
-  sessions), live, with earlier days, plus **Check-in notes** (the plan with finished tasks struck through, the
+  sessions), live, with earlier days, plus **Check-in notes** (how many tasks got done, or the plan on days before Todoist, the
   midday and end of work day check-ins and the note to the partner, as far as filled in).
   - On the partner's home, **Someone you support comes first** (above Your day). Its card is the day, longest
     sessions, where the time went (open, top 5, "Show all") and check-in notes; the raw messages are only on the

@@ -86,7 +86,7 @@ class PromptActivity : ComponentActivity() {
                 Text(message, Modifier.fillMaxWidth().padding(12.dp))
             }
             Muted("Back at work when the time is up, nothing goes, unless you're back on time-wasting in the next 10 minutes.")
-            if (dev.ontask.android.ui.rememberPlan().isNotEmpty()) { Text("Today's plan", style = MaterialTheme.typography.titleSmall); dev.ontask.android.ui.PlanList() }
+            if ((dev.ontask.android.ui.rememberTodoist()?.openCount ?: 0) > 0) { Text("Today in Todoist", style = MaterialTheme.typography.titleSmall); dev.ontask.android.ui.TodoistList() }
             if (!onTask) {
                 Button({ p?.backToWorkFromCountdown(); finish() }, Modifier.fillMaxWidth()) { Text("I'm back to work") }
                 OutlinedButton({ onTask = true }, Modifier.fillMaxWidth()) { Text("I'm actually on task") }
@@ -142,7 +142,7 @@ class PromptActivity : ComponentActivity() {
             Text("Time to come back", style = MaterialTheme.typography.headlineMedium)
             Muted("You've been off track on your phone for a while.")
             p?.state?.let { s -> if (s["breaksTodaySec"].num() >= 60) Muted("You've had ${fmtDuration(s["breaksHourSec"].num())} of breaks in the last hour (${fmtDuration(s["breaksTodaySec"].num())} today).") }
-            if (dev.ontask.android.ui.rememberPlan().isNotEmpty()) { Text("Today's plan", style = MaterialTheme.typography.titleSmall); dev.ontask.android.ui.PlanList() }
+            if ((dev.ontask.android.ui.rememberTodoist()?.openCount ?: 0) > 0) { Text("Today in Todoist", style = MaterialTheme.typography.titleSmall); dev.ontask.android.ui.TodoistList() }
             Button({ p?.backToWork(); finish() }, Modifier.fillMaxWidth()) { Text("Back to work") }
             OutlinedButton({ p?.working(); finish() }, Modifier.fillMaxWidth()) { Text("It's actually work") }
             if (p?.lunchOffered() == true) OutlinedButton({ p.startBreak(lunch = true); finish() }, Modifier.fillMaxWidth()) { Text("I'm at lunch") }

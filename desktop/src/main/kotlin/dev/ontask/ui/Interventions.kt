@@ -100,7 +100,7 @@ fun InterventionWindow(app: App, iv: Intervention, mode: ThemeMode) {
     when (iv.step) {
         // The first prompt: in the middle of the screen you're using, on top, and it takes the focus so it can't be missed.
         Step.PROMPT -> {
-            val size = DpSize(540.dp, ((if (iv.reminder) 200 else if (iv.breakSec > 0) 260 else 300) + planHeight(app)).dp)
+            val size = DpSize(540.dp, ((if (iv.reminder) 200 else if (iv.breakSec > 0) 260 else 300) + todoistHeight(app)).dp)
             val state = rememberWindowState(size = size, position = centeredOnActiveScreen(size))
             Window(
                 onCloseRequest = { app.interventionClosed() }, title = "OnTask — are you on task?", alwaysOnTop = true, resizable = true,
@@ -251,21 +251,17 @@ internal fun androidx.compose.ui.window.FrameWindowScope.FitHeight(state: androi
     ) { content() }
 }
 
-/** Today's plan in a nudge: check off tasks right here (nothing when there's no plan). */
+/** Today's top tasks in a nudge (nothing when Todoist isn't connected). */
 @Composable
 private fun PlanBox(app: App) {
-    val v by app.priorities.version.collectAsState()
-    if (remember(v) { app.priorities.itemsToday(App.nowSec()).isEmpty() }) return
+    val day = todoistToday(app)?.takeIf { it.openCount > 0 } ?: return
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Today's plan", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PlanList(app)
+            Text("Today · ${day.summary}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TodoistList(app)
         }
     }
 }
-
-/** How much taller today's plan makes a small nudge window (its label, 35 dp a task, padding). */
-private fun planHeight(app: App) = app.priorities.itemsToday(App.nowSec()).size.let { if (it == 0) 0 else 50 + 35 * it }
 
 /** "Back to work": OnTask then checks you switch (see Ladder.backToWork). */
 @Composable
@@ -332,7 +328,7 @@ private fun StepOne(app: App, iv: Intervention) {
 @Composable
 private fun HelpPanel(app: App, iv: Intervention, partner: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Pick the smallest next step in your plan and start it now.", style = MaterialTheme.typography.titleSmall)
+        Text("Pick the smallest next step from today's tasks and start it now.", style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             iv.site?.let { site ->
                 val name = remember(site) { dev.ontask.classify.Pages.siteName(site) ?: site }
@@ -388,7 +384,7 @@ private fun StepThree(app: App, iv: Intervention) {
 /** When a break or lunch runs out (or lunch reaches 30 minutes): centered, takes the focus, comes back if closed. */
 @Composable
 fun BreakCardWindow(app: App, c: App.BreakCard, mode: ThemeMode) {
-    val size = DpSize(500.dp, (240 + planHeight(app)).dp)
+    val size = DpSize(500.dp, (240 + todoistHeight(app)).dp)
     val state = rememberWindowState(size = size, position = centeredOnActiveScreen(size))
     Window(
         onCloseRequest = { app.breakCardClosed() }, title = "OnTask", alwaysOnTop = true, resizable = true,

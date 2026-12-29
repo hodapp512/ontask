@@ -65,15 +65,15 @@ class AiService(
     fun retryNow() { waitUntil = 0 }
 
     /** General labelling: which category is this app, site or page? Null if the model can't run. */
-    fun classify(s: Sample, ocr: String?, plan: List<String>): AiResult? {
-        val d = decide(describe(s, plan, emptyMap(), ocr), "The person has this open on their computer right now. Which category is it?") ?: return null
+    fun classify(s: Sample, ocr: String?): AiResult? {
+        val d = decide(describe(s, emptyMap(), ocr), "The person has this open on their computer right now. Which category is it?") ?: return null
         (domainOf(s.url)?.let(::siteDomain) ?: s.app)?.let { accuracy.guessed(it, provider, d.first, System.currentTimeMillis() / 1000) }
         return AiResult(d.first, d.second, if (ocr.isNullOrBlank()) Source.METADATA else Source.OCR)
     }
 
     /** One page or video on a Varies site: which of your categories is it? [extra] holds looked-up facts (channel, description). */
-    fun judgeItem(s: Sample, plan: List<String>, extra: Map<String, String>, screenText: String? = null): AiResult? {
-        val d = decide(describe(s, plan, extra, screenText), "The person has this page or video open on their computer. Which category is it?") ?: return null
+    fun judgeItem(s: Sample, extra: Map<String, String>, screenText: String? = null): AiResult? {
+        val d = decide(describe(s, extra, screenText), "The person has this page or video open on their computer. Which category is it?") ?: return null
         accuracy.guessed(itemKey(s.app, s.title, s.url), provider, d.first, System.currentTimeMillis() / 1000)
         return AiResult(d.first, d.second, Source.AI_PAGE)
     }
@@ -158,14 +158,13 @@ class AiService(
             "OTHER" to "in between things, such as a new tab, a notification or system dialog, a launcher or search box",
         )
 
-        /** The text the model judges: what's open, anything looked up, today's plan, and (if allowed) on-screen text. */
-        fun describe(s: Sample, plan: List<String>, extra: Map<String, String>, screenText: String?): String = buildString {
+        /** The text the model judges: what's open, anything looked up, and (if allowed) on-screen text. */
+        fun describe(s: Sample, extra: Map<String, String>, screenText: String?): String = buildString {
             appendLine("App: ${s.app ?: "?"}")
             domainOf(s.url)?.let { appendLine("Site: $it") }
             s.title?.let { appendLine("Title: ${it.take(200)}") }
             s.url?.let { appendLine("Address: ${it.take(200)}") }
             extra.forEach { (k, v) -> appendLine("$k: ${v.take(300)}") }
-            if (plan.isNotEmpty()) appendLine("Today's plan: " + plan.joinToString("; ").take(500))
             if (!screenText.isNullOrBlank()) { appendLine("Text on screen (may be noisy):"); appendLine(screenText.take(1500)) }
         }
     }

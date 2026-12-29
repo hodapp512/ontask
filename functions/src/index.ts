@@ -105,10 +105,9 @@ export const judgeSeen = onCall({ invoker: "public", secrets: [JEV_API_KEY] }, a
   if (!key) return { category: null, reason: "no-key" };
   const d = (req.data ?? {}) as { app?: string; title?: string; url?: string; screenText?: string };
   const [syncCats, sched] = await Promise.all([db.doc(`users/${uid}/sync/categories`).get(), db.doc(`users/${uid}/schedule/current`).get()]);
-  const chk = await db.doc(`users/${uid}/checkins/${localParts(new Date(), sched.get("tz") ?? "UTC").date}`).get();
   const listed = ((sched.get("categories") ?? []) as { id: string; label: string; variable?: boolean }[]);
   const cats: Cat[] = listed.length ? listed : Object.entries((syncCats.get("items") ?? {}) as Record<string, { label: string; variable?: boolean; deleted?: boolean }>).map(([id, v]) => ({ id, ...v }));
-  const r = await judge({ app: d.app?.slice(0, 100), title: d.title?.slice(0, 300), url: d.url?.slice(0, 500), screenText: d.screenText?.slice(0, 1500), plan: chk.get("plan") }, cats, key).catch(() => null);
+  const r = await judge({ app: d.app?.slice(0, 100), title: d.title?.slice(0, 300), url: d.url?.slice(0, 500), screenText: d.screenText?.slice(0, 1500) }, cats, key).catch(() => null);
   return { category: r?.category ?? null, probability: r?.probability ?? null };
 });
 

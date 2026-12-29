@@ -51,7 +51,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * Everything about today on one screen: the summary (as on the phone), what's happening right now, and today's plan.
+ * Everything about today on one screen: the summary (as on the phone), what's happening right now, and today in Todoist.
  * Two columns when the window is wide, one when narrow. Less-used things sit behind buttons and expanders.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -132,21 +132,26 @@ private fun AdsButton(app: App, version: Int, changed: () -> Unit) {
     else Button(toggle, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)) { Text("Enable ad blocking") }
 }
 
-/** Today's plan (tasks to check off, editable here all day), yesterday's for reference, and the end of work day check-in. */
+/** Today in Todoist (the top tasks and what's done; managed there), and the end of work day check-in. */
 @Composable
 private fun TodayCard(app: App, date: LocalDate, onReflect: () -> Unit) {
-    val v by app.priorities.version.collectAsState()
-    val planned = remember(v) { app.checkins.done(date, "planning") }
-    val any = remember(v) { app.priorities.items(date).isNotEmpty() }
+    val day = todoistToday(app)
+    // Done in the morning pop-up (or on the phone): looked up again when that closes.
+    val due by app.duePrompt.collectAsState()
+    var planned by remember(date, due) { mutableStateOf(app.checkins.done(date, "planning")) }
     val end = app.settings.schedule.rangesFor(date).maxOfOrNull { it.endMin }
     val evening = app.checkins.get(date, "evening")
     PlainCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Today's plan", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (!planned && any) Button({ app.checkins.save(dev.ontask.plan.Checkin(date, "planning", App.nowSec(), null, null, null, null, null, false)); app.finishPlanning() }) { Text("Start my day") }
+            Column(Modifier.weight(1f)) {
+                Text("Today in Todoist", style = MaterialTheme.typography.titleMedium)
+                day?.let { Text(it.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (day != null) androidx.compose.material3.TextButton({ openTodoist() }) { Text("Open Todoist") }
+            if (!planned && end != null) Button({ planned = true; app.checkins.save(dev.ontask.plan.Checkin(date, "planning", App.nowSec(), null, null, null, null, null, false)); app.finishPlanning() }) { Text("Start my day") }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.size(5.dp))
-        PlanList(app, date, editable = true)
+        TodoistList(app, done = true)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

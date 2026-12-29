@@ -55,7 +55,7 @@ export async function personView(u: User, linkId: string): Promise<HTMLElement> 
       stop = onSnapshot(doc(db, "users", tracked, "reports", key), (s) => {
         body.replaceChildren(s.exists() ? reportBody(s.data()) : h("p", { class: "muted" }, today ? `${link.trackedName ?? "They"} hasn't been at the computer yet today.` : "No report for this day."));
       }, () => body.replaceChildren(h("p", { class: "muted" }, "Couldn't load this day.")));
-      // What they wrote that day: the plan (finished tasks struck through), midday and evening check-ins.
+      // What they wrote that day: how many tasks got done (or the older plan), midday and evening check-ins.
       let chk: any, items: any;
       const notes = () => { const n = checkinNotes(chk, items); planSlot.replaceChildren(...(n ? [n] : [])); };
       const a = onSnapshot(doc(db, "users", tracked, "checkins", key), (s) => { chk = s.data(); notes(); }, () => {});

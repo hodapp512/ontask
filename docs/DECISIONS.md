@@ -942,3 +942,18 @@ when it comes to the front.*
   totals and screen time. Under 10 minutes of focused and wasted together, apps show the focused time instead.
 - **The heat map's shades and streak are unchanged**: the score still uses all work-hours screen time.
 - Devices now send whole-day `wasted` with their heat numbers; without it (older phone days) the off-hours part is used.
+
+## 2026-12-29 · Today's tasks come from Todoist
+
+- **Why:** you manage tasks in Todoist and don't want to keep or check off a second list in OnTask. You do want to see
+  the top few, what's done today and how many. Replaces "The plan as tasks you check off" (2026-11-04).
+- **Read-only.** No adding, editing, reordering or checking off in OnTask, on the Mac or the phone. *Start my day* no
+  longer needs a task. Old plans stay in the database, and on the web for the days they belong to.
+- **Top 5 due today or overdue**, p1 first, then Todoist's own order. A day there can hold 30 tasks, too many for a nudge.
+- **Your partner sees only how many you finished.** The old plan's tasks went into the daily report by name; Todoist
+  holds everything, private things included. For the same reason the names no longer go to the AI that sorts apps
+  and pages, and the phone reads them from a document only you can open. *Rejected:* `plans/{date}` as before (partners
+  can read it).
+- **Done today is read from the activity log**, not the completed-tasks list, which leaves out recurring tasks.
+- **A personal API token in the Keychain**, only on the Mac, which passes the list to the phone. *Rejected:* signing in
+  with Todoist (OAuth: needs a registered app and a secret on the server for one person's use).

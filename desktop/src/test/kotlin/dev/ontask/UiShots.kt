@@ -26,6 +26,11 @@ object UiShots {
         return app
     }
 
+    /** Today's Todoist list with sample tasks. */
+    fun sampleTasks(app: App) = app.todoist.show(dev.ontask.plan.TodoistDay(LocalDate.now().toString(),
+        listOf("Finish the proposal", "Review pull requests", "Book two practice interviews: one behavioral, one technical, before the end of the month", "Call the plumber", "Water plants"),
+        12, listOf("Send the invoice", "Morning reading"), 2))
+
     fun seed(app: App, date: LocalDate = LocalDate.now()) {
         val zone = ZoneId.systemDefault()
         val day = date.atStartOfDay(zone).toEpochSecond()

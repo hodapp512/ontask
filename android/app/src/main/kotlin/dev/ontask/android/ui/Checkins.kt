@@ -59,11 +59,9 @@ fun CheckinScreen(kind: String, onSaved: () -> Unit = {}, onDone: () -> Unit) {
         when (kind) {
             "PLANNING", "PLANNING_SHORT" -> {
                 Text(if (kind == "PLANNING") "Good morning" else "Quick plan for the rest of the day", style = MaterialTheme.typography.headlineMedium)
-                val items = rememberPlan()
-                OCard("Today's plan") {
-                    YesterdayPlan(carry = true)
-                    PlanList(editable = true)
-                    Button({ save(mapOf("plan" to items.joinToString("\n") { it.text })) }, enabled = items.isNotEmpty()) { Text("Start my day") }
+                OCard("Today in Todoist") {
+                    TodoistList()
+                    Button({ save(emptyMap()) }) { Text("Start my day") }
                 }
             }
             "MIDDAY" -> {
@@ -74,7 +72,7 @@ fun CheckinScreen(kind: String, onSaved: () -> Unit = {}, onDone: () -> Unit) {
                     OutlinedTextField(done, { done = it }, Modifier.fillMaxWidth(), label = { Text("What did you get done?") })
                     OutlinedTextField(should, { should = it }, Modifier.fillMaxWidth(), label = { Text("What should have been done or improved?") })
                 }
-                OCard("Today's plan") { Muted("Check off what's done, and change the rest for this afternoon."); PlanList(editable = true) }
+                OCard("Today in Todoist") { TodoistList(done = true) }
                 if (showChips) OCard("What's in the way?") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { OBSTACLES.forEach { c -> FilterChip(c in chips, { if (c in chips) chips.remove(c) else chips.add(c) }, label = { Text(c) }) } }
                 } else TextButton({ showChips = true }) { Text("Something in the way?") }
@@ -82,8 +80,8 @@ fun CheckinScreen(kind: String, onSaved: () -> Unit = {}, onDone: () -> Unit) {
             }
             else -> {
                 Text("Wrapping up", style = MaterialTheme.typography.headlineMedium)
-                // Today's goals, for reference while you reflect.
-                OCard("Today's plan") { PlanList() }
+                // Today's tasks, for reference while you reflect.
+                OCard("Today in Todoist") { TodoistList(done = true) }
                 var rating by remember { mutableStateOf<Int?>(null) }
                 var helped by remember { mutableStateOf("") }; var hurt by remember { mutableStateOf("") }
                 var change by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }

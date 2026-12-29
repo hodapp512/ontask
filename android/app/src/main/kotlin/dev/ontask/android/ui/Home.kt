@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Your day: work hours, today's merged report (Mac and phone), today's plan, the year. */
+/** Your day: work hours, today's merged report (Mac and phone), today in Todoist, the year. */
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun HomeScreen(uid: String, name: String) {
@@ -71,8 +71,8 @@ fun HomeScreen(uid: String, name: String) {
             else ReportBody((items?.data?.get("topSites")?.let { r + ("topSites" to it) } ?: r), categoriesOf(s),
                 @Suppress("UNCHECKED_CAST") ((items?.data?.get("refs") as? Map<String, Map<String, Any?>>) ?: emptyMap()))
         }
-        OCard("Today's plan") {
-            PlanList(editable = true)
+        OCard("Today in Todoist") {
+            TodoistList(done = true)
             Row(Modifier.fillMaxWidth()) { Text("Work hours", Modifier.weight(1f)); Muted(if (ranges.isEmpty()) "Day off" else ranges.joinToString(", ") { "${clock(it.first)}–${clock(it.second)}" }) }
             if (ranges.isNotEmpty()) {
                 val done = checkin?.getBoolean("evening") == true

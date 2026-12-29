@@ -73,10 +73,9 @@ fun UnblockRegularForm(app: App, domains: List<String>, onDone: () -> Unit, onBa
     Text("Unblock ${domains.joinToString()}?", style = MaterialTheme.typography.titleLarge)
     Text(message, style = MaterialTheme.typography.titleSmall)
     Text("Unblocks so far today: $count. Your partner is told about this one.", style = MaterialTheme.typography.bodyMedium)
-    val priorities = remember { app.priorities.today(now0) }
-    if (priorities.isNotEmpty()) {
-        Text("Today's plan:", style = MaterialTheme.typography.labelMedium)
-        PlanList(app)
+    if (todoistToday(app) != null) {
+        Text("Today in Todoist:", style = MaterialTheme.typography.labelMedium)
+        TodoistList(app)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         app.unblocks.durationsMin.forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text("$m min") }) }

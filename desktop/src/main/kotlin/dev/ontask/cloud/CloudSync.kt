@@ -50,8 +50,8 @@ class CloudSync(
     private val zone: ZoneId = ZoneId.systemDefault(),
     /** When you last used the Mac (keyboard, mouse or a video in front of you), epoch seconds; null if unknown. */
     private val lastActive: () -> Long? = { null },
-    /** Today's plan, for the daily report. */
-    private val plan: (LocalDate) -> List<String> = { emptyList() },
+    /** How many Todoist tasks got done that day (null: not connected), for the daily report. Never their names. */
+    private val tasksDone: (LocalDate) -> Int? = { null },
     /** Focused % before and after lunch (or noon), for "Morning 64% focused · Afternoon 48%". */
     private val halves: (LocalDate) -> Pair<Int?, Int?> = { null to null },
     /** The heat map's year: each day's numbers, and the current streak. */
@@ -324,7 +324,7 @@ class CloudSync(
     }
 
     /**
-     * Today's plan, the midday check-in (got done, should have, what's in the way) and, once done, the evening check-in (how the day felt, what helped and hurt, the change for
+     * How many tasks got done, the midday check-in (got done, should have, what's in the way) and, once done, the evening check-in (how the day felt, what helped and hurt, the change for
      * tomorrow, a note for your partner): the server puts them in the daily report. Re-sent only when they change.
      */
     private fun uploadCheckinFlag(c: CloudClient, uid: String) {
@@ -335,7 +335,7 @@ class CloudSync(
             put("evening", ev != null)
             // The morning plan is done ("Start my day"), not just begun: the phone closes its planning check-in then.
             put("planned", checkins.done(today, "planning"))
-            put("plan", plan(today).joinToString("\n"))
+            tasksDone(today)?.let { put("tasksDone", it) }
             if (md != null) put("midday", buildJsonObject {
                 md.helped?.let { put("done", it) }; md.hurt?.let { put("should", it) }; md.change?.let { put("chips", it) }
             })

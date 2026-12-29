@@ -12,7 +12,7 @@ const DESCRIPTIONS: Record<string, string> = {
   OTHER: "in between things, such as a new tab, a notification or system dialog, a launcher or search box",
 };
 
-export interface Seen { app?: string; title?: string; url?: string; screenText?: string; plan?: string }
+export interface Seen { app?: string; title?: string; url?: string; screenText?: string }
 export interface Cat { id: string; label: string; variable?: boolean; deleted?: boolean }
 
 export function describe(s: Seen): string {
@@ -22,7 +22,6 @@ export function describe(s: Seen): string {
     site && `Site: ${site}`,
     s.title && `Title: ${s.title.slice(0, 200)}`,
     s.url && `Address: ${s.url.slice(0, 200)}`,
-    s.plan && `Today's plan: ${s.plan.slice(0, 500)}`,
     s.screenText && `Text on screen (may be noisy):\n${s.screenText.slice(0, 1500)}`,
   ].filter(Boolean).join("\n");
 }

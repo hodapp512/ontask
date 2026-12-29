@@ -34,11 +34,11 @@ class AiTest {
         val (srv, url) = server { body = it; answer("Work", 0.82) }
         try {
             val s = svc(url)
-            val r = s.judgeItem(Sample(app = "Safari", title = "Kotlin Coroutines Explained", url = "https://www.youtube.com/watch?v=x"), listOf("Ship phase 3"), mapOf("Channel" to "Kotlin by JetBrains"))!!
+            val r = s.judgeItem(Sample(app = "Safari", title = "Kotlin Coroutines Explained", url = "https://www.youtube.com/watch?v=x"), mapOf("Channel" to "Kotlin by JetBrains"))!!
             assertEquals(Category.CORE_WORK, r.category); assertEquals(0.82, r.probability); assertEquals(Source.AI_PAGE, r.source)
             // Options are the labels you see (Varies itself isn't one), described for the model; the state carries what was looked up.
             assertTrue("\"Work\"" in body && "\"Work adjacent\"" !in body && "\"Varies\"" !in body, body)
-            assertTrue("Channel: Kotlin by JetBrains" in body && "Today's plan: Ship phase 3" in body, body)
+            assertTrue("Channel: Kotlin by JetBrains" in body, body)
             val st = s.stats(0).single(); assertEquals(1, st.calls); assertEquals(0, st.failed)
         } finally { srv.stop(0) }
     }
@@ -48,12 +48,12 @@ class AiTest {
         val (srv, url) = server { calls++; "not json" }
         try {
             val s = svc(url)
-            assertNull(s.classify(Sample(app = "Safari", title = "x"), null, emptyList()))
-            assertNull(s.classify(Sample(app = "Safari", title = "y"), null, emptyList()))
+            assertNull(s.classify(Sample(app = "Safari", title = "x"), null))
+            assertNull(s.classify(Sample(app = "Safari", title = "y"), null))
             assertEquals(1, calls) // backed off after the failure
             assertEquals(1, s.stats(0).single().failed)
             assertTrue(s.lastProblem != null)
-            s.retryNow(); s.classify(Sample(app = "Safari", title = "z"), null, emptyList()); assertEquals(2, calls)
+            s.retryNow(); s.classify(Sample(app = "Safari", title = "z"), null); assertEquals(2, calls)
         } finally { srv.stop(0) }
     }
 
@@ -62,7 +62,7 @@ class AiTest {
         assertEquals(AiProvider.KEV, s.provider); assertEquals(0.5, s.threshold)
         // Jev needs the cloud notice confirmed first.
         s.provider = AiProvider.JEV; s.enabled = true
-        assertNull(s.classify(Sample(app = "Safari", title = "x"), null, emptyList()))
+        assertNull(s.classify(Sample(app = "Safari", title = "x"), null))
         assertTrue(s.lastProblem!!.contains("Jev"))
     }
 }
@@ -120,7 +120,7 @@ class KevSmoke {
         val url = System.getenv("ONTASK_KEV_URL") ?: return
         val db = Db.memory()
         val r = AiService(Prefs(db), db, Files.createTempDirectory("ai").toFile(), testUrl = url)
-            .judgeItem(Sample(app = "Google Chrome", url = "https://www.youtube.com/watch?v=abc", title = "Top 50 Funniest Fails of 2026"), emptyList(), emptyMap())
+            .judgeItem(Sample(app = "Google Chrome", url = "https://www.youtube.com/watch?v=abc", title = "Top 50 Funniest Fails of 2026"), emptyMap())
         println("KEV RESULT: $r")
         assertEquals(Category.ENTERTAINMENT, r?.category)
     }

@@ -103,6 +103,11 @@ describe("daily report", () => {
     expect(reportText(parts)).toContain("Plan (1 of 2 done): ✓ Call Warren; Follow up with leads");
     expect(reportHtml(parts)).toContain("<s>Call Warren</s>");
   });
+  it("says only how many Todoist tasks got done, over any old plan", () => {
+    const parts = { ...partnerParts("Sam"), report: undefined, checkin: { tasksDone: 3, planItems: [{ text: "Private thing", done: true }] }, link: "https://x/#/" };
+    for (const out of [reportText(parts), reportHtml(parts)]) { expect(out).toContain("3 tasks done"); expect(out).not.toContain("Private thing"); }
+    expect(reportText({ ...parts, checkin: { tasksDone: 1 } })).toContain("1 task done");
+  });
   // Fridays 9:00-17:00 in Chicago (UTC-5 on these dates).
   const s: ScheduleDoc = { tz: "America/Chicago", workWeek: { "5": [{ startMin: 540, endMin: 1020 }] }, habits: [] };
   const local = (day: number) => (hhmm: string) => new Date(Date.UTC(2026, 9, day, Number(hhmm.slice(0, 2)) + 5, Number(hhmm.slice(3))));

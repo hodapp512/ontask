@@ -16,6 +16,7 @@ class UiRenderTest {
         app.prefs.set("setup.done", true)
         for (dark in listOf(false, true)) {
             app.prefs.set("theme", if (dark) "DARK" else "LIGHT")
+            UiShots.sampleTasks(app)
             for (d in Dest.entries) UiShots.shot(d.name.lowercase(), dark, 1100, 1500) { MainScreen(app, d) }
         }
     }
@@ -33,7 +34,7 @@ class UiRenderTest {
 
     @Test fun renderMiddayPrompt() {
         val app = UiShots.newApp()
-        app.priorities.set(java.time.LocalDate.now(), listOf("Finish the proposal\nReview PRs"))
+        UiShots.sampleTasks(app)
         UiShots.shot("midday", false, 700, 1500) { dev.ontask.ui.PlanPromptContent(app, dev.ontask.plan.Prompt.MIDDAY, {}, {}, laterLeft = 2) }
     }
 
