@@ -957,3 +957,10 @@ when it comes to the front.*
 - **Done today is read from the activity log**, not the completed-tasks list, which leaves out recurring tasks.
 - **A personal API token in the Keychain**, only on the Mac, which passes the list to the phone. *Rejected:* signing in
   with Todoist (OAuth: needs a registered app and a secret on the server for one person's use).
+
+## 2026-12-31 · No status lines in the menu bar menu
+
+- **Why:** you didn't want them. Gone: "Work hours: blocking N sites", "Today: focused …, wasted …" and "N sites
+  unblocked right now". Home shows the day's numbers.
+- **Kept:** the ⚠️ line when something isn't working (blocking off included), and "Asking paused until …" with *Resume
+  asking*, since both lead to something you can do.

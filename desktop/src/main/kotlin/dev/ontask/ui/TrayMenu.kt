@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.OutlinedButton
 import dev.ontask.App
 import dev.ontask.Level
-import dev.ontask.block.BlockMode
 import dev.ontask.block.normalizeDomain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -101,14 +100,7 @@ fun ApplicationScope.OnTaskTray(app: App, open: (Dest?) -> Unit) {
     val wasted = live.totals[Level.WASTED] ?: 0
     val svc = app.blocking
     val blocked = remember(now, version) { svc.currentlyBlocked(now) }
-    val openCount = remember(now, version) { svc.unblocks.active(now).size }
     val adOn = remember(version) { app.adBlock.enabled }
-    val status = when {
-        app.helperNeeded() -> "Blocking isn't on: the blocking helper ${app.helperHealth.value?.problem}"
-        svc.strictNow(now) -> "Work hours: blocking ${blocked.size} sites"
-        else -> null
-    }?.let { it + if (svc.mode == BlockMode.DRY_RUN) " (test mode)" else "" }
-
     var picking by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
 
@@ -146,11 +138,8 @@ fun ApplicationScope.OnTaskTray(app: App, open: (Dest?) -> Unit) {
         tooltip = "OnTask — focused ${fmtDuration(deep)}, wasted ${fmtDuration(wasted)}",
         onAction = { open(null) },
         menu = {
-            status?.let { Item(it, enabled = false, onClick = {}) }
             val problems = remember(now, version) { app.problems() }
             if (problems.isNotEmpty()) Item("⚠️ " + (problems.singleOrNull() ?: "${problems.size} things aren't working") + " — see Diagnostics", onClick = { open(Dest.DIAGNOSTICS) })
-            Item("Today: focused ${fmtDuration(deep)}, wasted ${fmtDuration(wasted)}", enabled = false, onClick = {})
-            if (openCount > 0) Item("$openCount site${if (openCount == 1) "" else "s"} unblocked right now", enabled = false, onClick = {})
             val pausedUntil = remember(now, version) { app.askPausedUntil }
             if (pausedUntil > 0) {
                 Item("Asking paused until ${fmtHm(pausedUntil)}", enabled = false, onClick = {})
